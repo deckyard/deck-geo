@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # geo - the one point model every codec reads into and writes out of.
 # Spliced into geo.j via include - not a standalone module.
@@ -125,7 +125,7 @@ export def struct Bounds {
  * @example
  *   def innsbruck as geo.Point init geo.point(47.2692, 11.4041);
  */
-export func point(lat as float, lon as float) {
+export func point(lat as float, lon as float) as Point {
     checkCoord($lat, $lon);
     return Point{
         lat: $lat,
@@ -149,7 +149,7 @@ export func point(lat as float, lon as float) {
  * @example
  *   def start as geo.Point init geo.named(geo.point(47.2692, 11.4041), "Start");
  */
-export func named(p as Point, name as string) {
+export func named(p as Point, name as string) as Point {
     def out as Point init $p;
     $out.name = $name;
     return $out;
@@ -166,7 +166,7 @@ def const ELEVATION_LIMIT as float init 1000000.0;
  * @return {Point} a fresh point with `hasElevation` set; the argument is not changed
  * @throws {Error} when the elevation is outside -1,000,000 to 1,000,000 metres
  */
-export func withElevation(p as Point, metres as float) {
+export func withElevation(p as Point, metres as float) as Point {
     # Every reader comes through here. An unbounded height let 1e308 in, and
     # statsOf then overflowed subtracting two of them; a million metres is
     # well past any orbit a track log records.
@@ -196,7 +196,7 @@ func checkElevation(metres as float) {
  * @param at {string} the instant, as RFC 3339; not parsed here
  * @return {Point} a fresh point with `hasTime` set; the argument is not changed
  */
-export func withTime(p as Point, at as string) {
+export func withTime(p as Point, at as string) as Point {
     def out as Point init $p;
     $out.at = $at;
     $out.hasTime = true;
@@ -211,7 +211,7 @@ export func withTime(p as Point, at as string) {
  *   def doc as geo.Document init geo.document();
  *   $doc.name = "Tyrol";
  */
-export func document() {
+export func document() as Document {
     return Document{
         name: "",
         desc: "",
@@ -232,7 +232,7 @@ export func document() {
  * @example
  *   $doc.tracks = [geo.track("Day 1", $points)];
  */
-export func track(name as string, points as list of Point) {
+export func track(name as string, points as list of Point) as Track {
     return Track{name: $name, desc: "", kind: "", segments: [Segment{points: $points}]};
 }
 
@@ -243,7 +243,7 @@ export func track(name as string, points as list of Point) {
  * @param points {list of Point} the points to visit, in order
  * @return {Route} the route
  */
-export func route(name as string, points as list of Point) {
+export func route(name as string, points as list of Point) as Route {
     return Route{name: $name, desc: "", points: $points};
 }
 
@@ -256,7 +256,7 @@ export func route(name as string, points as list of Point) {
  * @param t {Track} the track to flatten
  * @return {list of Point} the points of every segment, in order
  */
-export func trackPoints(t as Track) {
+export func trackPoints(t as Track) as list of Point {
     def out as list of Point init [];
     for (def seg in $t.segments) {
         for (def p in $seg.points) {
@@ -274,7 +274,7 @@ export func trackPoints(t as Track) {
  * @param doc {Document} the document to flatten
  * @return {list of Point} every point in the document
  */
-export func documentPoints(doc as Document) {
+export func documentPoints(doc as Document) as list of Point {
     def out as list of Point init [];
     for (def p in $doc.waypoints) {
         $out[] = $p;
@@ -301,7 +301,7 @@ export func documentPoints(doc as Document) {
  *   io.printf("%s\n", geo.describe($doc));
  *   # Innsbruck loop: 1 waypoint, 1 track, 2 points
  */
-export func describe(doc as Document) {
+export func describe(doc as Document) as string {
     def parts as list of string init [];
     $parts[] = countLabel(len($doc.waypoints), "waypoint", "waypoints");
     $parts[] = countLabel(len($doc.routes), "route", "routes");

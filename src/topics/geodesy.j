@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # geo - distances, bearings and dead reckoning on a spherical Earth.
 # Spliced into geo.j via include - not a standalone module.
@@ -23,7 +23,7 @@ export def const NAUTICAL_MILE as float init 1852.0;
  * @param degrees {float} the angle in degrees
  * @return {float} the same angle in radians
  */
-export func toRadians(degrees as float) {
+export func toRadians(degrees as float) as float {
     return $degrees * math.PI / 180.0;
 }
 
@@ -33,7 +33,7 @@ export func toRadians(degrees as float) {
  * @param radians {float} the angle in radians
  * @return {float} the same angle in degrees
  */
-export func toDegrees(radians as float) {
+export func toDegrees(radians as float) as float {
     return $radians * 180.0 / math.PI;
 }
 
@@ -52,7 +52,7 @@ export func toDegrees(radians as float) {
  * @example
  *   geo.haversine(47.2692, 11.4041, 48.2082, 16.3738);   # 385943.7...
  */
-export func haversine(aLat as float, aLon as float, bLat as float, bLon as float) {
+export func haversine(aLat as float, aLon as float, bLat as float, bLon as float) as float {
     def phi1 as float init toRadians($aLat);
     def phi2 as float init toRadians($bLat);
     def dPhi as float init toRadians($bLat - $aLat);
@@ -76,7 +76,7 @@ export func haversine(aLat as float, aLon as float, bLat as float, bLon as float
  * @example
  *   def km as float init geo.distance($innsbruck, $vienna) / 1000.0;
  */
-export func distance(a as Point, b as Point) {
+export func distance(a as Point, b as Point) as float {
     return haversine($a.lat, $a.lon, $b.lat, $b.lon);
 }
 
@@ -93,7 +93,7 @@ export func distance(a as Point, b as Point) {
  * @example
  *   geo.bearing($innsbruck, $vienna);   # 72.5...
  */
-export func bearing(a as Point, b as Point) {
+export func bearing(a as Point, b as Point) as float {
     def phi1 as float init toRadians($a.lat);
     def phi2 as float init toRadians($b.lat);
     def dLambda as float init toRadians($b.lon - $a.lon);
@@ -116,7 +116,7 @@ export func bearing(a as Point, b as Point) {
  * @param b {Point} where it ends
  * @return {float} the bearing in degrees, 0.0 <= result < 360.0
  */
-export func finalBearing(a as Point, b as Point) {
+export func finalBearing(a as Point, b as Point) as float {
     # Two equal points have no direction; agree with bearing() and say 0, not
     # the 180 that turning a 0 around would give.
     if ($a.lat == $b.lat and $a.lon == $b.lon) {
@@ -138,7 +138,7 @@ export func finalBearing(a as Point, b as Point) {
  * @example
  *   def north as geo.Point init geo.destination($start, 0.0, 1000.0);
  */
-export func destination(from as Point, degrees as float, metres as float) {
+export func destination(from as Point, degrees as float, metres as float) as Point {
     def angular as float init $metres / EARTH_RADIUS;
     def theta as float init toRadians($degrees);
     def phi1 as float init toRadians($from.lat);
@@ -159,7 +159,7 @@ export func destination(from as Point, degrees as float, metres as float) {
  * @param b {Point} the other end
  * @return {Point} the midpoint, carrying nothing but its coordinates
  */
-export func midpoint(a as Point, b as Point) {
+export func midpoint(a as Point, b as Point) as Point {
     def phi1 as float init toRadians($a.lat);
     def phi2 as float init toRadians($b.lat);
     def lambda1 as float init toRadians($a.lon);
@@ -182,7 +182,7 @@ export func midpoint(a as Point, b as Point) {
  * @example
  *   geo.pathLength($segment.points) / 1000.0;   # kilometres walked
  */
-export func pathLength(points as list of Point) {
+export func pathLength(points as list of Point) as float {
     def total as float init 0.0;
     for (def i as int init 1; $i < len($points); $i = $i + 1) {
         $total = $total + distance($points[$i - 1], $points[$i]);
@@ -199,7 +199,7 @@ export func pathLength(points as list of Point) {
  * @param t {Track} the track to measure
  * @return {float} the sum of every segment's length, in metres
  */
-export func trackDistance(t as Track) {
+export func trackDistance(t as Track) as float {
     def total as float init 0.0;
     for (def seg in $t.segments) {
         $total = $total + pathLength($seg.points);

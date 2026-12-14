@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # geo - KML 2.2 and its zipped form, KMZ.
 # Spliced into geo.j via include - not a standalone module.
@@ -59,7 +59,7 @@ export def const MAX_KMZ_TOTAL_BYTES as int init 67108864;
  * @example
  *   def doc as geo.Document init geo.readKml(fs.readString("places.kml"));
  */
-export func readKml(text as string) {
+export func readKml(text as string) as Document {
     return readKmlBytes(encoding.encode("utf-8", $text));
 }
 
@@ -334,7 +334,7 @@ func whitespaceFields(text as string) {
  * @example
  *   fs.writeString("out.kml", geo.writeKml($doc));
  */
-export func writeKml(doc as Document) {
+export func writeKml(doc as Document) as string {
     def parts as list of string init [];
     $parts[] = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
     $parts[] = "<kml xmlns=\"" + KML_NAMESPACE + "\">\n";
@@ -485,7 +485,7 @@ func coordinateText(p as Point) {
  * @example
  *   def doc as geo.Document init geo.readKmz(fs.readBytes("places.kmz"));
  */
-export func readKmz(data as bytes) {
+export func readKmz(data as bytes) as Document {
     def entries as list of archive.Entry init [];
     def caps as archive.UnpackOptions init archive.UnpackOptions{
         maxEntryBytes: MAX_KMZ_ENTRY_BYTES,
@@ -571,7 +571,7 @@ func kmzEntryIndex(entries as list of archive.Entry) {
  * @example
  *   fs.writeBytes("out.kmz", geo.writeKmz($doc));
  */
-export func writeKmz(doc as Document) {
+export func writeKmz(doc as Document) as bytes {
     def entry as archive.Entry init archive.Entry{
         name: KMZ_ENTRY,
         data: encoding.encode("utf-8", writeKml($doc)),

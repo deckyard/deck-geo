@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # geo - Web Mercator map tiles, the addressing every slippy map uses.
 # Spliced into geo.j via include - not a standalone module.
@@ -50,7 +50,7 @@ export def struct Tile {
  *   def t as geo.Tile init geo.tileOf(geo.point(47.2692, 11.4041), 14);
  *   # https://tile.openstreetmap.org/14/8711/5744.png
  */
-export func tileOf(p as Point, zoom as int) {
+export func tileOf(p as Point, zoom as int) as Tile {
     checkZoom($zoom);
     def side as int init 1 << $zoom;
     def width as float init convert.toFloat($side);
@@ -98,7 +98,7 @@ func tileRow(lat as float, row as int, width as float) {
  * @example
  *   def box as geo.Bounds init geo.tileBounds(geo.tileOf($p, 14));
  */
-export func tileBounds(t as Tile) {
+export func tileBounds(t as Tile) as Bounds {
     checkZoom($t.z);
     def side as int init 1 << $t.z;
     if ($t.x < 0 or $t.x >= $side or $t.y < 0 or $t.y >= $side) {
@@ -140,7 +140,7 @@ func tileLatitude(row as int, width as float) {
  * @example
  *   geo.quadkey(geo.Tile{x: 8711, y: 5744, z: 14});   # "12023002220111"
  */
-export func quadkey(t as Tile) {
+export func quadkey(t as Tile) as string {
     checkZoom($t.z);
     def out as string init "";
     for (def level as int init $t.z; $level > 0; $level = $level - 1) {

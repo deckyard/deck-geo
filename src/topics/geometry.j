@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # geo - bounding boxes, centroids, simplification and containment.
 # Spliced into geo.j via include - not a standalone module.
@@ -20,7 +20,7 @@
  * @example
  *   def box as geo.Bounds init geo.bounds(geo.documentPoints($doc));
  */
-export func bounds(points as list of Point) {
+export func bounds(points as list of Point) as Bounds {
     if (len($points) == 0) {
         fail("bounds of no points");
     }
@@ -44,7 +44,7 @@ export func bounds(points as list of Point) {
  * @param p {Point} the point to test
  * @return {bool} whether the point is inside or on the edge
  */
-export func containsPoint(box as Bounds, p as Point) {
+export func containsPoint(box as Bounds, p as Point) as bool {
     return $p.lat >= $box.minLat and $p.lat <= $box.maxLat and $p.lon >= $box.minLon and
         $p.lon <= $box.maxLon;
 }
@@ -55,7 +55,7 @@ export func containsPoint(box as Bounds, p as Point) {
  * @param box {Bounds} the rectangle
  * @return {Point} the point half way along each edge
  */
-export func boundsCenter(box as Bounds) {
+export func boundsCenter(box as Bounds) as Point {
     return point(($box.minLat + $box.maxLat) / 2.0, ($box.minLon + $box.maxLon) / 2.0);
 }
 
@@ -70,7 +70,7 @@ export func boundsCenter(box as Bounds) {
  * @return {Point} the mean position
  * @throws {Error} when the list is empty
  */
-export func centroid(points as list of Point) {
+export func centroid(points as list of Point) as Point {
     if (len($points) == 0) {
         fail("centroid of no points");
     }
@@ -119,7 +119,7 @@ func vectorPoint(x as float, y as float, z as float) {
  * @param b {Point} the leg's end
  * @return {float} the distance in metres, never negative
  */
-export func crossTrackDistance(p as Point, a as Point, b as Point) {
+export func crossTrackDistance(p as Point, a as Point, b as Point) as float {
     def legLength as float init distance($a, $b);
     if ($legLength == 0.0) {
         return distance($a, $p);
@@ -157,7 +157,7 @@ export func crossTrackDistance(p as Point, a as Point, b as Point) {
  * @example
  *   def thin as list of geo.Point init geo.simplify($points, 10.0);
  */
-export func simplify(points as list of Point, tolerance as float) {
+export func simplify(points as list of Point, tolerance as float) as list of Point {
     if ($tolerance < 0.0) {
         fail("simplify tolerance " + decimal($tolerance, 2) + " is negative");
     }
@@ -430,7 +430,7 @@ func segmentOffset(p as Point, a as Point, b as Point) {
  * @example
  *   if (geo.pointInPolygon($fix, $fence)) { alert(); }
  */
-export func pointInPolygon(p as Point, polygon as list of Point) {
+export func pointInPolygon(p as Point, polygon as list of Point) as bool {
     if (len($polygon) < 3) {
         fail("a polygon needs three vertices, got " + convert.toString(len($polygon)));
     }
@@ -492,7 +492,7 @@ export def const MAX_RESAMPLE_POINTS as int init 1000000;
  * @throws {Error} when the spacing is not positive; kind `"limit"` when the
  *   path's length divided by `spacing` reaches {@link MAX_RESAMPLE_POINTS} - 1
  */
-export func resample(points as list of Point, spacing as float) {
+export func resample(points as list of Point, spacing as float) as list of Point {
     if ($spacing <= 0.0) {
         fail("resample spacing " + decimal($spacing, 2) + " is not positive");
     }
@@ -553,7 +553,7 @@ export func resample(points as list of Point, spacing as float) {
  * @return {Point} the interpolated position, with an elevation when both ends had one
  * @throws {Error} when extrapolation puts the latitude outside -90 to 90
  */
-export func interpolate(a as Point, b as Point, fraction as float) {
+export func interpolate(a as Point, b as Point, fraction as float) as Point {
     def lat as float init $a.lat + ($b.lat - $a.lat) * $fraction;
     def lon as float init $a.lon + longitudeDelta($a.lon, $b.lon) * $fraction;
     def out as Point init point($lat, normalizeLongitude($lon));

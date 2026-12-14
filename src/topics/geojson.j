@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # geo - GeoJSON, RFC 7946.
 # Spliced into geo.j via include - not a standalone module.
@@ -29,7 +29,7 @@
  * @example
  *   def doc as geo.Document init geo.readGeojson(fs.readString("places.geojson"));
  */
-export func readGeojson(text as string) {
+export func readGeojson(text as string) as Document {
     def root as json.Value init json.map();
     try {
         $root = json.decode($text);
@@ -486,7 +486,7 @@ func mergeDocument(into as Document, more as Document) {
  * @example
  *   fs.writeString("out.geojson", geo.writeGeojson($doc));
  */
-export func writeGeojson(doc as Document) {
+export func writeGeojson(doc as Document) as string {
     def features as list of string init [];
     for (def wpt in $doc.waypoints) {
         $features[] = pointFeature($wpt);

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # geo - the GML geometry subset.
 # Spliced into geo.j via include - not a standalone module.
@@ -47,7 +47,7 @@ export def const GML_CRS as string init "urn:ogc:def:crs:EPSG::4326";
  * @example
  *   def doc as geo.Document init geo.readGml(fs.readString("features.gml"));
  */
-export func readGml(text as string) {
+export func readGml(text as string) as Document {
     return readGmlBytes(encoding.encode("utf-8", $text));
 }
 
@@ -507,7 +507,7 @@ func gmlLatitudeFirst(crs as string) {
  * @example
  *   fs.writeString("out.gml", geo.writeGml($doc));
  */
-export func writeGml(doc as Document) {
+export func writeGml(doc as Document) as string {
     def parts as list of string init [];
     $parts[] = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
     $parts[] = "<gml:FeatureCollection xmlns:gml=\"" + GML_NAMESPACE + "\">\n";

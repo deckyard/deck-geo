@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # geo - geohashes: a coordinate as a short string that sorts by locality.
 # Spliced into geo.j via include - not a standalone module.
@@ -34,7 +34,7 @@ export def const GEOHASH_LENGTH as int init 9;
  * @example
  *   geo.geohash(geo.point(47.2692, 11.4041), 7);   # "u22hgt0"
  */
-export func geohash(p as Point, length as int) {
+export func geohash(p as Point, length as int) as string {
     if ($length < 1 or $length > 20) {
         fail("geohash length " + convert.toString($length) + " is outside 1..20");
     }
@@ -86,7 +86,7 @@ export func geohash(p as Point, length as int) {
  * @example
  *   def box as geo.Bounds init geo.geohashBounds("u22hgt0");
  */
-export func geohashBounds(hash as string) {
+export func geohashBounds(hash as string) as Bounds {
     if (len($hash) == 0) {
         fail("an empty string is not a geohash");
     }
@@ -145,6 +145,6 @@ func halve(low as float, high as float, bit as int) {
  * @example
  *   def p as geo.Point init geo.geohashDecode("u22hgt0");
  */
-export func geohashDecode(hash as string) {
+export func geohashDecode(hash as string) as Point {
     return boundsCenter(geohashBounds($hash));
 }

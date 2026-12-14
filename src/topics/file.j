@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # geo - whole files, and the format dispatch over them.
 # Spliced into geo.j via include - not a standalone module.
@@ -17,7 +17,7 @@ export def const FORMAT_UNKNOWN as string init "";
  *   geo.formatOf("hike.GPX");        # "gpx"
  *   geo.formatOf("places.geojson");  # "geojson"
  */
-export func formatOf(target as string) {
+export func formatOf(target as string) as string {
     def ext as string init strings.lower(path.ext($target));
     if ($ext == ".gpx") {
         return "gpx";
@@ -50,7 +50,7 @@ export func formatOf(target as string) {
  *   def doc as geo.Document init geo.open("hike.gpx");
  *   geo.save($doc, "hike.kml");
  */
-export func open(target as string) {
+export func open(target as string) as Document {
     def format as string init formatOf($target);
     if ($format == FORMAT_UNKNOWN) {
         fail("no format for \"" + path.base($target) + "\": expected .gpx, .kml, " +
@@ -88,7 +88,7 @@ export func open(target as string) {
  * @example
  *   geo.save($doc, "out.kmz");
  */
-export func save(doc as Document, target as string) {
+export func save(doc as Document, target as string) as null {
     def format as string init formatOf($target);
     if ($format == FORMAT_UNKNOWN) {
         fail("no format for \"" + path.base($target) + "\": expected .gpx, .kml, " +
@@ -113,7 +113,7 @@ export func save(doc as Document, target as string) {
  * @example
  *   io.printf("%s", geo.writeText($doc, "geojson"));
  */
-export func writeText(doc as Document, format as string) {
+export func writeText(doc as Document, format as string) as string {
     if ($format == "gpx") {
         return writeGpx($doc);
     }
@@ -138,7 +138,7 @@ export func writeText(doc as Document, format as string) {
  * @return {Document} what it held
  * @throws {Error} when the format is not one of the four, or the text does not parse
  */
-export func readText(text as string, format as string) {
+export func readText(text as string, format as string) as Document {
     if ($format == "gpx") {
         return readGpx($text);
     }
@@ -169,7 +169,7 @@ export func readText(text as string, format as string) {
  * @return {Document} what the file held
  * @throws {Error} when the file is missing or does not parse
  */
-export func openGpx(target as string) {
+export func openGpx(target as string) as Document {
     return readGpxBytes(toUtf8(readFileBytes($target)));
 }
 
@@ -180,7 +180,7 @@ export func openGpx(target as string) {
  * @param target {string} the path to write
  * @throws {Error} when the write fails
  */
-export func saveGpx(doc as Document, target as string) {
+export func saveGpx(doc as Document, target as string) as null {
     writeFileText($target, writeGpx($doc));
 }
 
@@ -191,7 +191,7 @@ export func saveGpx(doc as Document, target as string) {
  * @return {Document} what the file held
  * @throws {Error} when the file is missing or does not parse
  */
-export func openKml(target as string) {
+export func openKml(target as string) as Document {
     return readKmlBytes(toUtf8(readFileBytes($target)));
 }
 
@@ -202,7 +202,7 @@ export func openKml(target as string) {
  * @param target {string} the path to write
  * @throws {Error} when the write fails
  */
-export func saveKml(doc as Document, target as string) {
+export func saveKml(doc as Document, target as string) as null {
     writeFileText($target, writeKml($doc));
 }
 
@@ -213,7 +213,7 @@ export func saveKml(doc as Document, target as string) {
  * @return {Document} what the KML inside held
  * @throws {Error} when the file is missing, is not a zip, or does not parse
  */
-export func openKmz(target as string) {
+export func openKmz(target as string) as Document {
     return readKmz(readFileBytes($target));
 }
 
@@ -224,7 +224,7 @@ export func openKmz(target as string) {
  * @param target {string} the path to write
  * @throws {Error} when the write fails
  */
-export func saveKmz(doc as Document, target as string) {
+export func saveKmz(doc as Document, target as string) as null {
     writeFileBytes($target, writeKmz($doc));
 }
 
@@ -240,7 +240,7 @@ export func saveKmz(doc as Document, target as string) {
  * @example
  *   geo.convertFile("hike.gpx", "hike.geojson");
  */
-export func convertFile(from as string, to2 as string) {
+export func convertFile(from as string, to2 as string) as Document {
     def doc as Document init open($from);
     save($doc, $to2);
     return $doc;
