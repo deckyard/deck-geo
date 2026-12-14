@@ -20,7 +20,7 @@ everything that handles a `Point`; `geodesy.j` precedes `geometry.j` and
 late, so call order is free.
 
 ```
-src/geo.j                 the module boundary and every export
+src/geo.j                 the module boundary: the docblock and the topic includes
 src/geo_test.j            the white-box overlay
 src/topics/core.j         errors, entity codec, number formatting, clamping
 src/topics/model.j        Point, Segment, Track, Route, Document, Bounds
@@ -53,7 +53,7 @@ site/          the built book; not committed
 Every failure is `Error{kind: "geo", ...}` raised through `fail()` in
 `core.j`, or `Error{kind: "limit", ...}` through `failLimit()` for a reached
 cap (`MAX_NESTING`, the KMZ caps, `MAX_RESAMPLE_POINTS`). The line between an error and damage a reader works around is in
-[the introduction](../index.md); `tools/fuzz.j` asserts it, and that no
+[the errors guide](../guide/errors.md); `tools/fuzz.j` asserts it, and that no
 malformed input raises any other `kind`.
 
 ## Value semantics
@@ -62,4 +62,4 @@ Functions that change a value return a new one and leave the argument alone.
 Tests assert it
 (`testNamedAndWithersLeaveTheArgumentAlone`,
 `testMergeDocumentLeavesBothArgumentsAlone`). What it costs on a large track
-is measured in [Memory](memory.md).
+is explained in [Memory](memory.md).

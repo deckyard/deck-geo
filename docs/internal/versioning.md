@@ -8,11 +8,10 @@ constant.
 
 ## deck.toml is authored
 
-`package.version` is committed by hand. `jvc` resolves a deck against the
-manifest **on the default branch**: it reads `package.urls.deck`, which points
-at `raw.githubusercontent.com/.../main/deck.toml`. A version that only ever
-existed inside a CI workspace would leave `jvc` resolving whatever was last
-committed.
+`package.version` is committed by hand. `jvc` resolves a deck through the
+registry, which reads `deck.toml` from the tagged commit at publish and pins
+the version to that commit. A version that only ever existed inside a CI
+workspace would never reach the registry.
 
 So bump `deck.toml`, commit, then tag to match. `release.yml` refuses a tag
 that disagrees with the manifest.

@@ -109,7 +109,7 @@ for (def fix in $fixes) {
 $doc.tracks = [geo.track("Day 1", $points)];
 ```
 
-[Memory](../internal/memory.md) has the measurements.
+[Memory](../internal/memory.md) explains what each reader costs.
 
 ## Bounds
 
@@ -126,3 +126,18 @@ def middle as geo.Point init geo.boundsCenter($box);
 box spanning nearly every longitude instead of the narrow one across 180
 degrees. [`centroid`](../reference/cheatsheet.md) averages unit vectors and
 gives the right mean for a cluster either side of 180 degrees.
+
+## Value semantics
+
+Every function that changes a point, a track or a document returns a new
+value and leaves its argument alone, so the calling shape is
+`$x = something($x, ...)`:
+
+```jennifer
+def bare as geo.Point init geo.point(47.2692, 11.4041);
+def named as geo.Point init geo.named($bare, "Start");
+
+$bare.name;    # still ""
+```
+
+On a large track the copies cost memory: see [Memory](../internal/memory.md).

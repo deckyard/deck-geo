@@ -99,10 +99,10 @@ taken for the document's or route's.
 
 ## How a file is read
 
-A document `xml.decode` accepts is decoded whole and read from the tree:
-10 MB / 50,000 points in 1.4 s on the Go build. A document it rejects is read
-by the element scanner (`src/topics/scan.j`), which works around the damage
-above; the same 10 MB file takes 6 s there. `xml.decode` rejects:
+A document `xml.decode` accepts is decoded whole and read from the tree. A
+document it rejects is read by the element scanner (`src/topics/scan.j`),
+which works around the damage above and is several times slower.
+`xml.decode` rejects:
 
 - malformed or truncated markup, and an unknown entity;
 - nesting past 1,000 levels (64 on `jennifer-tiny`);

@@ -15,6 +15,7 @@
 - [GML geometry](guide/gml.md)
 - [Measuring](guide/measuring.md)
 - [Addressing](guide/addressing.md)
+- [Errors](guide/errors.md)
 
 # Reference
 

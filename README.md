@@ -10,6 +10,8 @@ conversion is a read and a write. It also measures: great-circle distances and
 bearings, track statistics, simplification, point-in-polygon tests, geohashes
 and Web Mercator map tiles.
 
+This deck is part of [Deckyard](https://github.com/deckyard), community decks for [Jennifer](https://jennifer-lang.dev/).
+
 ## Install
 
 ```sh
@@ -19,7 +21,7 @@ jvc add @deckyard/geo
 Or unpack `src/` from a release archive (`deckyard-geo-<version>.tar.gz`) into
 `vendor/deckyard/geo/`.
 
-Requires Jennifer 0.28.0 or newer. The deck declares no capabilities, so it
+Requires Jennifer 0.29.0 or newer. The deck declares no capabilities, so it
 runs on `jennifer-tiny`; only `open`, `save` and their per-format siblings
 touch the disk.
 

@@ -36,16 +36,14 @@ Deliberately out of scope:
 - **Value semantics.** Every function that changes a point, path or document
   returns a new value and leaves its argument alone; the tests assert that
   arguments are untouched.
-- **XML is scanned, not parsed whole (KML, GML).** A whole-document
-  `xml.decode` tree ran to about 130 times the file's size on the interpreter
-  the deck was designed on (1.34 GB for a 10 MB GPX). The XML readers walk
+- **XML is scanned, not parsed whole (KML, GML).** The XML readers walk
   element boundaries over the raw `bytes` with native searches and hand only
-  each leaf (a `<trkpt>`, a `<wpt>`) to `xml.decode`. The memory then scales
-  with the result rather than the file. [Memory](internal/memory.md) has the
-  measurements.
-- **GPX: tree first, scanner as fallback.** On current interpreters the same
-  10 MB GPX decodes in about 84 MB, so GPX now decodes the whole document and
-  walks the tree, which is about four times faster than the scan. Any decode
+  each leaf (a `<trkpt>`, a `<wpt>`) to `xml.decode`, so memory scales with
+  the result rather than the file. [Memory](internal/memory.md) has the
+  details.
+- **GPX: tree first, scanner as fallback.** On current interpreters a
+  whole-document tree is smaller and faster than the scan, so GPX decodes the
+  whole document and walks the tree. Any decode
   failure (malformed or non-UTF-8 input, an unknown entity, the decoder's
   depth or node caps) falls back to the scanner, which also reads damaged
   files. The two paths must give the same `Document` or the same error for
@@ -85,14 +83,14 @@ Deliberately out of scope:
   then the first anywhere, which matches what Google Earth™ reads when a KMZ
   carries a legend or an overlay besides.
 - **Geometry on the sphere.** `simplify` measures offsets on the sphere (unit
-  vectors and chords to the arc); an earlier local plane mis-measured long
-  spans away from the equator by kilometres. Every argument to `acos` and
+  vectors and chords to the arc); a local plane would mis-measure long spans
+  away from the equator by kilometres. Every argument to `acos` and
   `asin` is clamped to -1..1, since those raise rather than return NaN.
   `tileOf` settles the row against the tile's own edge latitude, because the
   forward formula put about one in six north edges a row too far north.
 - **Linear readers.** Readers accumulate into local lists and assemble the
-  document once; merging per feature copied the accumulated list each time
-  and was quadratic (2,000 GML members took 14 s). Writers render into a list
+  document once; merging per feature copies the accumulated list each time
+  and is quadratic. Writers render into a list
   of strings and join once. Close-tag searches cache their next positions so
   nested or comment-laden elements stay linear in their size.
 - **A deck, not a module.** The formats are generic, but the model, the
@@ -133,7 +131,7 @@ returning a value that could also be a real answer.
 
 ## Testing and validation
 
-- 367 tests in one overlay per topic, with fixtures built in code (no
+- 366 tests in one overlay per topic, with fixtures built in code (no
   `testdata/`). Two tests read input at two sizes and compare the growth, so a
   return to quadratic reading fails the suite.
 - `tools/fuzz.j` (seeded, about 1,800 inputs from truncated, byte-bent and
@@ -159,17 +157,16 @@ returning a value that could also be a real answer.
   unaffected.
 - `interpolate` extrapolates for a fraction outside 0..1; far enough out the
   latitude leaves the Earth and it raises.
-- A streaming XML reader in the interpreter (`jennifer`'s M30.11) would let
-  the hand scanner go.
+- `xml.reader` (`jennifer`'s M30.11, 0.29.0, above the floor) would let the
+  hand scanner go.
 
 ## Dependencies on the interpreter
 
-- Floor `>=0.28.0` (the calls 0.29.0 removes are replaced by their 0.28.0 forms) for `jennifer` and `jennifer-tiny`, for the UTF-8 codecs
-  of `encoding.encode` / `decode` and `strings.replicate`; `xml.decode` with
-  a namespace map (`jennifer`'s M28.34) needs 0.26.0.
+- Floor `>=0.29.0` for `jennifer` and `jennifer-tiny`, for the declared
+  return types of the exported functions (`func f(...) as T`),
+  `xml.decodeWith` and `time.unixMilliseconds`.
 - A reached cap as kind `"limit"` (M28.54, M28.55; the deck's caps moved
   under M28.57).
-- The borrowed read-only parameters and copy-free returns of
-  `0.25.0-dev+43` (the per-function borrow, M25.2) are what made the
-  whole-document GPX read affordable. The copy elision still planned as
-  M30.2 would cut the remaining per-point copies.
+- The borrowed read-only parameters and copy-free returns of M25.2 (the
+  per-function borrow) make the whole-document GPX read affordable. The copy elision of M30.2
+  (0.29.0, above the floor) would cut the remaining per-point copies.
