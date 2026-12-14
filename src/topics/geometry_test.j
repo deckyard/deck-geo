@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # geo - white-box tests for the geometry topic.
 # Spliced into geo_test.j via include - run with:
@@ -321,7 +321,7 @@ func failOnResamplingIntoTooManyPoints() {
 }
 
 func failOnASpacingBelowTheRoundingStep() {
-    # 1e-300 m: before the cap, a running sum never advanced past the first sample
+    # 1e-300 m: uncapped, a running sum would never advance past the first sample
     resample([point(0.0, 0.0), point(0.0, 1.0)], 1e-300);
 }
 

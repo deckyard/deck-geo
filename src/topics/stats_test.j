@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # geo - white-box tests for the stats topic.
 # Spliced into geo_test.j via include - run with:
@@ -185,7 +185,7 @@ func testSecondsBetweenRaisesForWhatDoesNotParse() {
 func testInstantOf() {
     testing.assertEqual(instantOf("1970-01-01T00:00:00Z"), Instant{valid: true, millis: 0});
     testing.assertEqual(instantOf("1970-01-01T00:01:00.250Z").millis, 60250);
-    # before 1970 is a real instant, not the "unreadable" it used to collide with
+    # before 1970 is a real instant, not "unreadable"
     testing.assertEqual(instantOf("1969-12-31T23:59:59Z"), Instant{valid: true, millis: -1000});
     testing.assertFalse(instantOf("rubbish").valid);
     testing.assertFalse(instantOf("  ").valid);

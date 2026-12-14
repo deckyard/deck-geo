@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # geo - white-box tests for the gml topic.
 # Spliced into geo_test.j via include - run with:
@@ -313,7 +313,7 @@ func failOnAFractionalSrsDimension() {
 }
 
 func testGmlDimensionRejectsWhatIsNotTwoOrThree() {
-    # math.round(1e300) raised kind "runtime"; 2.4 used to round to 2
+    # math.round(1e300) would raise kind "runtime"; 2.4 must not round to 2
     testing.assertThrows("failOnAHugeSrsDimension", ERROR_KIND);
     testing.assertThrows("failOnAFractionalSrsDimension", ERROR_KIND);
 }

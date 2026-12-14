@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # geo - GPX 1.0 and 1.1, the GPS exchange format.
 # Spliced into geo.j via include - not a standalone module.
@@ -31,7 +31,7 @@ export def const GPX_CREATOR as string init "@deckyard/geo";
  * @example
  *   def doc as geo.Document init geo.readGpx(fs.readString("hike.gpx"));
  */
-export func readGpx(text as string) {
+export func readGpx(text as string) as Document {
     return readGpxSource(encoding.encode("utf-8", $text), $text);
 }
 
@@ -927,7 +927,7 @@ func declaresNamespace(element as xml.Value) {
  * @example
  *   fs.writeString("out.gpx", geo.writeGpx($doc));
  */
-export func writeGpx(doc as Document) {
+export func writeGpx(doc as Document) as string {
     def parts as list of string init [];
     $parts[] = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n";
     $parts[] = "<gpx version=\"1.1\" creator=\"" + gpxCreator($doc) + "\"\n";
@@ -990,8 +990,8 @@ func writeGpxPoint(tag as string, p as Point, depth as int) {
     def head as string init $pad + "<" + $tag + " lat=\"" + decimal($p.lat, COORD_PLACES) +
         "\" lon=\"" + decimal($p.lon, COORD_PLACES) + "\"";
     # Empty fields are skipped here rather than in element(): most points
-    # carry two of the five, and a call per absent field was a fifth of the
-    # writer's time.
+    # carry two of the five, and a call per absent field would be a fifth of
+    # the writer's time.
     def child as int init $depth + 1;
     def fields as list of string init [];
     if ($p.hasElevation) {

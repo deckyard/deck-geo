@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # geo - the shared primitives every other topic builds on.
 # Spliced into geo.j via include - not a standalone module.
@@ -23,9 +23,9 @@ export def const ELEVATION_PLACES as int init 2;
  *
  *   The cost of descending is not linear. Each level rescans the range inside
  *   it, so a document nested `n` deep costs on the order of `n` squared to
- *   walk: 800 nested folders in a 13 KB file took 11 seconds to read before
- *   this limit existed, and 10,000 would have taken half an hour. That is a
- *   denial of service out of a file that fits in an email.
+ *   walk: without this limit, 800 nested folders in a 13 KB file take 11
+ *   seconds to read, and 10,000 would take half an hour. That is a denial of
+ *   service out of a file that fits in an email.
  *
  *   Jennifer caps recursion at 10,000 nested calls and raises there, but with
  *   `kind` `"runtime"` - so without a limit of its own this deck would break
@@ -308,7 +308,7 @@ func resolveReference(part as string) {
  */
 func decimal(value as float, places as int) {
     # `trim=true` drops the trailing zeros and a bare `.` natively; a loop per
-    # character here was most of a writer's time.
+    # character here would be most of a writer's time.
     def text as string init io.sprintf("%f|prec={$places}|trim=true", $value);
     # A coordinate of negative zero is a real value that reaches here through
     # normalizeLongitude and through plain arithmetic, and "-0" in a document is

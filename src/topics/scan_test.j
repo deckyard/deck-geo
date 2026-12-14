@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # geo - white-box tests for the scan topic.
 # Spliced into geo_test.j via include - run with:
@@ -450,8 +450,8 @@ func testNestedCloseCapsSameNameNesting() {
 
 func testNestedCloseIsLinearInOpenTagPrefixes() {
     # One nested <trk>, then 80,000 `<trkx` inside a comment. Searching for the
-    # close tag again for every `<trkx` hit made this quadratic: 2.8 s here on
-    # the old scanner, against a few milliseconds when each position is kept.
+    # close tag again for every `<trkx` hit would make this quadratic: 2.8 s
+    # here, against a few milliseconds when each position is kept.
     def doc as string init "<gpx><trk><trk></trk><!--" + strings.replicate("<trkx", 80000) +
         "--></trk></gpx>";
     def started as int init time.now().nanos;

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # geo - white-box tests for the gpx topic.
 # Spliced into geo_test.j via include - run with:
@@ -535,7 +535,7 @@ func testReadGpxFallsBackWhereTheScannerReadsDifferently() {
     # a field holding markup: the scanner keeps the child's text
     $doc = assertScanReadsDecodable("<gpx><metadata><name>a<b>c</b>d</name></metadata></gpx>");
     testing.assertEqual($doc.name, "acd");
-    # a sign in a character reference: xml.decode refuses it (Jennifer 0.26),
+    # a sign in a character reference: xml.decode refuses it,
     # so the scanner reads the file and leaves the reference standing
     def signed as string init "<gpx><trk><name>&#+65;</name></trk></gpx>";
     testing.assertFalse(gpxTree(encoding.encode("utf-8", $signed), $signed).usable);

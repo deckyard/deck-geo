@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # geo - white-box tests for the geojson topic.
 # Spliced into geo_test.j via include - run with:
@@ -379,7 +379,7 @@ func failOnACollectionMemberThatIsNotAnObject() {
 }
 
 func testReadGeojsonRefusesJsonThatIsNotGeojson() {
-    # valid JSON of the wrong shape used to read as an empty document
+    # valid JSON of the wrong shape must not read as an empty document
     testing.assertThrows("failOnAnArrayRoot", ERROR_KIND);
     testing.assertThrows("failOnANumberRoot", ERROR_KIND);
     testing.assertThrows("failOnARootWithNoType", ERROR_KIND);

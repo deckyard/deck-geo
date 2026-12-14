@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # geo - the element scanner the XML codecs walk a document with.
 # Spliced into geo.j via include - not a standalone module.
@@ -386,7 +386,7 @@ func matchingClose(src as bytes, name as string, from as int, limit as int) {
     }
     # The common case by far: no element of the same name opens inside this
     # one and no comment or CDATA section hides a tag, so the first close tag
-    # is the matching one and the whole search was three native scans, each
+    # is the matching one and the whole search is three native scans, each
     # bounded by that close tag. Only a nested name - a KML <Folder> inside a
     # <Folder> - or a `<!` pays for the walk below.
     if (indexOfByte($src, MARKUP_PROBE, $from, $close) < 0 and

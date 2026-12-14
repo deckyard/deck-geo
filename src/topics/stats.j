@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # geo - what a recorded path adds up to.
 # Spliced into geo.j via include - not a standalone module.
@@ -69,7 +69,7 @@ export def struct TrackStats {
  *   def s as geo.TrackStats init geo.statsOf($doc.tracks[0].segments[0].points);
  *   io.printf("%f|prec=1 km\n", $s.distance / 1000.0);
  */
-export func statsOf(points as list of Point) {
+export func statsOf(points as list of Point) as TrackStats {
     return statsWith($points, ASCENT_THRESHOLD, MOVING_SPEED);
 }
 
@@ -82,7 +82,10 @@ export func statsOf(points as list of Point) {
  * @return {TrackStats} what it adds up to
  * @throws {Error} when either threshold is negative
  */
-export func statsWith(points as list of Point, climbThreshold as float, movingSpeed as float) {
+export func statsWith(
+    points as list of Point,
+    climbThreshold as float,
+    movingSpeed as float) as TrackStats {
     if ($climbThreshold < 0.0 or $movingSpeed < 0.0) {
         fail("a statistics threshold cannot be negative");
     }
@@ -166,7 +169,7 @@ func measureElevation(into as TrackStats, points as list of Point, climbThreshol
  * A parsed timestamp.
  *
  * A struct rather than a sentinel: every millisecond count is a real instant,
- * and the `-1` this used to return for "unreadable" made 1969 unreadable too.
+ * and a `-1` for "unreadable" would make 1969 unreadable too.
  *
  * @field valid {bool} whether the text parsed
  * @field millis {int} milliseconds since the Unix epoch, negative before 1970
@@ -268,7 +271,7 @@ func spanMillis(instants as list of Instant) {
  * @return {int} the difference in seconds, negative when `to2` is earlier
  * @throws {Error} when either stamp does not parse
  */
-export func secondsBetween(from as string, to2 as string) {
+export func secondsBetween(from as string, to2 as string) as int {
     def a as Instant init instantOf($from);
     def b as Instant init instantOf($to2);
     if (not $a.valid) {

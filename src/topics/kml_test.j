@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # geo - white-box tests for the kml topic.
 # Spliced into geo_test.j via include - run with:
@@ -186,8 +186,8 @@ func failOnALongTupleWithNoComma() {
 }
 
 func testReadKmlRefusesALongBadTupleQuicklyWithAShortMessage() {
-    # Building the token a character at a time was quadratic: 200,000 characters
-    # took 13 s, and the message carried all of them. 2 s is 100 times the
+    # Building the token a character at a time is quadratic: 200,000 characters
+    # take 13 s, and the message would carry all of them. 2 s is 100 times the
     # linear cost; quoted() caps the echo at 48 characters plus its length.
     def started as int init time.unixMilliseconds(time.now());
     def message as string init "";

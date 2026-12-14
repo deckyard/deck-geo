@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.28.0
+# pragma-jennifer-version: >=0.29.0
 
 # geo - white-box tests for the core topic.
 # Spliced into geo_test.j via include - run with:
@@ -114,8 +114,8 @@ func testDecimalTrimsOnlyFractionZeros() {
 }
 
 func testDecimalWritesNegativeZeroAsZeroAtNoPlaces() {
-    # -0.4 rounds to -0 at zero places; "%f|prec=0" has no "." to trim, and
-    # the old check after the trim never saw it
+    # -0.4 rounds to -0 at zero places; "%f|prec=0" has no "." to trim, so a
+    # check after the trim would never see it
     testing.assertEqual(decimal(-0.4, 0), "0");
     testing.assertEqual(decimal(-1.4, 0), "-1");
 }
