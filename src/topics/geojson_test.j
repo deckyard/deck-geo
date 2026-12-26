@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # geo - white-box tests for the geojson topic.
 # Spliced into geo_test.j via include - run with:
@@ -191,6 +191,11 @@ func failOnAShortPosition() {
     readGeojson('{"type": "Point", "coordinates": [11]}');
 }
 
+func failOnAnIntegerPastAFloat() {
+    # json.asFloat refuses it with its own kind "json"
+    readGeojson('{"type":"Point","coordinates":[99999999999999999999,1]}');
+}
+
 func failOnANonNumericPosition() {
     readGeojson('{"type": "Point", "coordinates": ["east", 47]}');
 }
@@ -230,6 +235,7 @@ func testReadGeojsonRejectsWhatItCannotRead() {
     testing.assertThrows("failOnNotJson", ERROR_KIND);
     testing.assertThrows("failOnAShortPosition", ERROR_KIND);
     testing.assertThrows("failOnANonNumericPosition", ERROR_KIND);
+    testing.assertThrows("failOnAnIntegerPastAFloat", ERROR_KIND);
     testing.assertThrows("failOnAPositionOutsideTheWorld", ERROR_KIND);
 }
 
@@ -393,7 +399,8 @@ func testReadGeojsonAcceptsAnUnlocatedFeature() {
     # RFC 7946 3.2: a null geometry is a feature with no location
     def text as string init '{"type": "FeatureCollection", "features": [' +
         '{"type": "Feature", "properties": null, "geometry": null},' +
-        '{"type": "Feature", "properties": {}, "geometry": {"type": "Point", "coordinates": [11, 47]}}]}';
+        '{"type": "Feature", "properties": {}, ' +
+        '"geometry": {"type": "Point", "coordinates": [11, 47]}}]}';
     testing.assertEqual(len(readGeojson($text).waypoints), 1);
 }
 

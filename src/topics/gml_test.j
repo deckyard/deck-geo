@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # geo - white-box tests for the gml topic.
 # Spliced into geo_test.j via include - run with:
@@ -294,22 +294,34 @@ func testGmlRoundTrip() {
 }
 
 func testGmlDimension() {
-    def src as bytes init encoding.encode(
-        "utf-8",
-        "<a><gml:posList srsDimension=\"3\">0 0 0</gml:posList><b /></a>");
-    def root as Node init rootNode($src);
-    def kids as list of Node init childNodes($src, $root.openEnd, $root.innerEnd);
-    testing.assertEqual(gmlDimension($src, $kids[0]), 3);
+    testing.assertEqual(gmlDimension("3"), 3);
     # no srsDimension means two, the only safe reading of a flat number list
-    testing.assertEqual(gmlDimension($src, $kids[1]), 2);
+    testing.assertEqual(gmlDimension(""), 2);
+}
+
+func testGmlDimensionIsInheritedFromTheGeometry() {
+    def list3 as string init "<gml:posList>10 20 30 40 50 60</gml:posList></gml:LineString>";
+    def onLine as Document init readGml("<gml:LineString srsDimension=\"3\">" + $list3);
+    testing.assertEqual(len($onLine.tracks[0].segments[0].points), 2);
+    testing.assertEqual($onLine.tracks[0].segments[0].points[1].lat, 40.0);
+    testing.assertEqual($onLine.tracks[0].segments[0].points[1].ele, 60.0);
+    def onParent as Document init readGml("<c srsDimension=\"3\"><gml:LineString>" + $list3 +
+        "</c>");
+    testing.assertEqual($onParent.tracks, $onLine.tracks);
+    # the nearest one applies
+    def nearest as Document init readGml("<c srsDimension=\"3\"><gml:LineString " +
+        "srsDimension=\"2\">" + $list3 + "</c>");
+    testing.assertEqual(len($nearest.tracks[0].segments[0].points), 3);
 }
 
 func failOnAHugeSrsDimension() {
-    readGml("<gml:LineString><gml:posList srsDimension=\"1e300\">1 2 3 4</gml:posList></gml:LineString>");
+    readGml("<gml:LineString><gml:posList srsDimension=\"1e300\">1 2 3 4</gml:posList>" +
+        "</gml:LineString>");
 }
 
 func failOnAFractionalSrsDimension() {
-    readGml("<gml:LineString><gml:posList srsDimension=\"2.4\">1 2 3 4</gml:posList></gml:LineString>");
+    readGml("<gml:LineString><gml:posList srsDimension=\"2.4\">1 2 3 4</gml:posList>" +
+        "</gml:LineString>");
 }
 
 func testGmlDimensionRejectsWhatIsNotTwoOrThree() {

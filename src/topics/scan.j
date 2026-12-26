@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # geo - the element scanner the XML codecs walk a document with.
 # Spliced into geo.j via include - not a standalone module.
@@ -318,16 +318,20 @@ func endOfOpenTag(src as bytes, from as int, limit as int) {
     if ($gt < 0) {
         return -1;
     }
-    # The `>` and the next single quote are kept between attributes and
-    # searched again only once passed: most tags quote with `"` only, so each
-    # attribute costs two native searches, its opening and its closing quote.
+    # The `>` and the next quote of each kind are kept between attributes and
+    # searched again only once passed: a tag quotes with one kind only, and a
+    # search for the other would cross the rest of the tag per attribute.
     def single as int init indexOfByte($src, SQUOTE_PROBE, $from, $gt);
+    def double as int init indexOfByte($src, DQUOTE_PROBE, $from, $gt);
     def at as int init $from;
     while (true) {
         if ($single >= 0 and $single < $at) {
             $single = indexOfByte($src, SQUOTE_PROBE, $at, $gt);
         }
-        def quote as int init indexOfByte($src, DQUOTE_PROBE, $at, $gt);
+        if ($double >= 0 and $double < $at) {
+            $double = indexOfByte($src, DQUOTE_PROBE, $at, $gt);
+        }
+        def quote as int init $double;
         if ($quote < 0 or ($single >= 0 and $single < $quote)) {
             $quote = $single;
         }
@@ -346,6 +350,7 @@ func endOfOpenTag(src as bytes, from as int, limit as int) {
                 return -1;
             }
             $single = indexOfByte($src, SQUOTE_PROBE, $at, $gt);
+            $double = indexOfByte($src, DQUOTE_PROBE, $at, $gt);
         }
     }
     return -1;
@@ -1196,7 +1201,7 @@ func childText(src as bytes, nodes as list of Node, name as string) {
 func decodeLeaf(src as bytes, node as Node, ns as map of string to string) {
     def text as string init fragment($src, $node);
     try {
-        return xml.decodeWith($text, xml.DecodeOptions{namespaces: $ns});
+        return xml.decode($text, xml.DecodeOptions{namespaces: $ns});
     } catch (e) {
         # a decoder cap (nesting, nodes) is kind "limit": passed on unchanged;
         # anything else is an undeclared prefix, most likely, retried below
@@ -1208,9 +1213,7 @@ func decodeLeaf(src as bytes, node as Node, ns as map of string to string) {
     def tree as xml.Value init xml.element("empty");
     def repaired as string init escapeUnknownEntities($text);
     try {
-        $tree = xml.decodeWith(
-            $repaired,
-            xml.DecodeOptions{namespaces: withStandIns($repaired, $ns)});
+        $tree = xml.decode($repaired, xml.DecodeOptions{namespaces: withStandIns($repaired, $ns)});
     } catch (e) {
         if ($e.kind == "limit") {
             throw $e;
@@ -1335,7 +1338,7 @@ func namespaceBindings(src as bytes, root as Node) {
     }
     def tag as xml.Value init xml.element("empty");
     try {
-        $tag = xml.decodeWith($open, xml.DecodeOptions{namespaces: withStandIns($open, {})});
+        $tag = xml.decode($open, xml.DecodeOptions{namespaces: withStandIns($open, {})});
     } catch (e) {
         return $out;
     }

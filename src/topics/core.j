@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # geo - the shared primitives every other topic builds on.
 # Spliced into geo.j via include - not a standalone module.
@@ -324,7 +324,8 @@ func decimal(value as float, places as int) {
  * an optional fraction, an optional exponent. The `xsd:double` lexical form
  * without `INF` and `NaN`, which covers GPX, KML and GML.
  */
-def const NUMBER_PATTERN as string init '^[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?$';
+def const NUMBER_PATTERN as string init '^[+-]?(?:[0-9]+(?:\.[0-9]*)?|' +
+    '\.[0-9]+)(?:[eE][+-]?[0-9]+)?$';
 
 /**
  * Parse a decimal number out of document text.

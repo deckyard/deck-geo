@@ -150,6 +150,15 @@ On a sphere of radius `EARTH_RADIUS`. See [Measuring](../guide/measuring.md).
 | `ASCENT_THRESHOLD` | `3.0` | How much a climb must rise to be counted, in metres. |
 | `MOVING_SPEED` | `0.5` | How fast something must be going to count as moving, in metres per second. |
 
+### `StatsOptions`
+
+What `statsOf` counts as climbing and as moving.
+
+| Field | Holds |
+|---|---|
+| `climbThreshold as float` | how much a rise must be to count, in metres (default `ASCENT_THRESHOLD`) |
+| `movingSpeed as float` | how fast counts as moving, in metres per second (default `MOVING_SPEED`) |
+
 ### `TrackStats`
 
 What a recorded path adds up to.
@@ -171,8 +180,8 @@ What a recorded path adds up to.
 
 | Signature | Returns | Does |
 |---|---|---|
-| `statsOf(points)` | `TrackStats` | Measure a recorded path. |
-| `statsWith(points, climbThreshold, movingSpeed)` | `TrackStats` | Measure a recorded path, with the thresholds stated. |
+| `statsOf(points, opts?)` | `TrackStats` | Measure a recorded path; `opts` is a `StatsOptions`. |
+| `statsWith(points, climbThreshold, movingSpeed)` | `TrackStats` | Deprecated: `statsOf` with `StatsOptions`. |
 | `secondsBetween(from, to2)` | `int` | Seconds between two RFC 3339 timestamps, negative when `to2` is earlier; raises when either does not parse. |
 
 ## Geohashes

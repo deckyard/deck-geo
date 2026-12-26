@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # geo - whole files, and the format dispatch over them.
 # Spliced into geo.j via include - not a standalone module.
@@ -251,13 +251,17 @@ export func convertFile(from as string, to2 as string) as Document {
  *
  * @param target {string} the path to read
  * @return {bytes} the file
- * @throws {Error} when the file is missing or cannot be read
+ * @throws {Error} when the file is missing or cannot be read; kind `"limit"`
+ *   when it is past `fs.readBytes`' size cap
  */
 func readFileBytes(target as string) {
     def out as bytes;
     try {
         $out = fs.readBytes($target);
     } catch (e) {
+        if ($e.kind == "limit") {
+            throw $e;
+        }
         fail("cannot read " + quoted($target) + ": " + $e.message);
     }
     return $out;

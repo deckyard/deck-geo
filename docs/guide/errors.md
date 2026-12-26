@@ -5,7 +5,8 @@
 
 Every failure is an `Error` with `kind` `"geo"` (`ERROR_KIND`), except a
 reached cap - nesting past `MAX_NESTING`, a KMZ past its caps, `resample`
-past `MAX_RESAMPLE_POINTS`, text past the caps of `json.decode` or
+past `MAX_RESAMPLE_POINTS`, more than 100 different prefixes on the points of
+one GPX element, a file past the 256 MiB of `fs.readBytes`, text past the caps of `json.decode` or
 `xml.decode` (passed on unchanged) - which is kind `"limit"`.
 
 ```jennifer

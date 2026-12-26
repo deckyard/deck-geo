@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # geo - white-box tests for the geometry topic.
 # Spliced into geo_test.j via include - run with:
@@ -129,7 +129,8 @@ func testSegmentOffsetBesideTheArcIsTheCrossTrackDistance() {
     def p as Point init point(1.0, 0.5);
     def a as Point init point(0.0, 0.0);
     def b as Point init point(0.0, 1.0);
-    testing.assertTrue(math.abs(segmentOffset($p, $a, $b) - crossTrackDistance($p, $a, $b)) < 0.001);
+    testing.assertTrue(
+        math.abs(segmentOffset($p, $a, $b) - crossTrackDistance($p, $a, $b)) < 0.001);
 }
 
 func testSimplifyMeasuresALongSpanOnTheSphere() {

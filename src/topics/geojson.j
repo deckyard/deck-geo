@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # geo - GeoJSON, RFC 7946.
 # Spliced into geo.j via include - not a standalone module.
@@ -431,7 +431,8 @@ func jsonString(node as json.Value, pointer as string) {
  * @param pointer {string} the JSON Pointer to read
  * @param what {string} the field being read, for the error message
  * @return {float} the number
- * @throws {Error} when it is absent or not a number
+ * @throws {Error} when it is absent, not a number, or an integer a float
+ *   cannot hold exactly
  */
 func jsonFloat(node as json.Value, pointer as string, what as string) {
     if (not json.has($node, $pointer)) {
@@ -442,7 +443,13 @@ func jsonFloat(node as json.Value, pointer as string, what as string) {
     if ($kind != "number" and $kind != "int" and $kind != "float") {
         fail($what + " is a " + $kind + ", not a number");
     }
-    return json.asFloat($found);
+    def value as float init 0.0;
+    try {
+        $value = json.asFloat($found);
+    } catch (e) {
+        fail($what + " is not a usable number: " + quoted(json.encode($found)));
+    }
+    return $value;
 }
 
 /**

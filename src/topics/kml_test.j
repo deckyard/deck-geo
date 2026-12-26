@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # geo - white-box tests for the kml topic.
 # Spliced into geo_test.j via include - run with:
@@ -147,7 +147,8 @@ func testReadKmlAcceptsNestingUpToTheCeiling() {
     def shut as string init strings.replicate("</Folder>", 20);
     def mark as string init "<Placemark><Point><coordinates>11,47</coordinates>" +
         "</Point></Placemark>";
-    def doc as Document init readKml("<kml><Document>" + $deep + $mark + $shut + "</Document></kml>");
+    def doc as Document init readKml("<kml><Document>" + $deep + $mark + $shut + "</Document>" +
+        "</kml>");
     testing.assertEqual(len($doc.waypoints), 1);
 }
 
@@ -381,14 +382,17 @@ func testReadKmzRefusesEntriesPastTheTotalCap() {
 }
 
 func testKmzLimitBrokenNamesTheCapArchiveReports() {
-    # the three cap messages archive.unpackWith raises with kind "limit"
+    # the three cap messages archive.unpack raises with kind "limit"
     testing.assertContains(
-        kmzLimitBroken("archive.unpackWith: an archive entry exceeds the 16777216-byte per-entry limit"),
+        kmzLimitBroken("archive.unpack: an archive entry exceeds the 16777216-byte per-entry " +
+            "limit"),
         "MAX_KMZ_ENTRY_BYTES");
     testing.assertContains(
-        kmzLimitBroken("archive.unpackWith: total decompressed size exceeds the 67108864-byte limit"),
+        kmzLimitBroken("archive.unpack: total decompressed size exceeds the 67108864-byte " +
+            "limit"),
         "MAX_KMZ_TOTAL_BYTES");
-    def count as string init kmzLimitBroken("archive.unpackWith: archive holds more than 65536 entries");
+    def count as string init kmzLimitBroken("archive.unpack: archive holds more than 65536 " +
+        "entries");
     testing.assertFalse(strings.contains($count, "MAX_KMZ"));
 }
 

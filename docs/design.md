@@ -79,6 +79,9 @@ Deliberately out of scope:
   name, or none, is latitude first; `EPSG:4326`, `CRS:84` and anything else
   are longitude first; `coordinates` is always longitude first. The writer
   names `GML_CRS` (`urn:ogc:def:crs:EPSG::4326`, latitude first).
+- **GML dimension is inherited.** `srsDimension` belongs to the same schema
+  attribute group as `srsName`, and some servers state it on the geometry only,
+  so a `posList` without one takes the nearest enclosing element's.
 - **KMZ entry choice.** `doc.kml` wins, then the first `.kml` at the root,
   then the first anywhere, which matches what Google Earth™ reads when a KMZ
   carries a legend or an overlay besides.
@@ -104,7 +107,8 @@ Deliberately out of scope:
 Every failure is an `Error` of kind `"geo"` (`ERROR_KIND`), except a reached
 cap, which is kind `"limit"`: nesting past `MAX_NESTING`, a KMZ past
 `MAX_KMZ_ENTRY_BYTES` or `MAX_KMZ_TOTAL_BYTES`, `resample` past
-`MAX_RESAMPLE_POINTS`, and GeoJSON text or an XML point past the nesting or
+`MAX_RESAMPLE_POINTS`, the points of one GPX element spelled with more than
+100 different prefixes, a file past the size cap of `fs.readBytes`, and GeoJSON text or an XML point past the nesting or
 node caps of `json.decode` or `xml.decode`, whose `"limit"` error passes on
 unchanged. (A whole-document GPX decode that reaches a cap is not an error:
 the reader falls back to the scanner.) A KMZ cap reported by `archive` stays `"limit"` with
@@ -121,6 +125,9 @@ returning a value that could also be a real answer.
   `"runtime"`, breaking the promise above.
 - A KMZ is unpacked under a per-entry cap of 16 MiB and a total of 64 MiB;
   symbolic links, devices and FIFOs inside the archive are dropped.
+- An unclosed GPX point is searched for up to the next open tag of its own
+  spelling, so the spellings under one parent are capped at 100; without the
+  cap a prefix per point made the scan quadratic.
 - `resample` refuses up front when the path length over the spacing reaches
   `MAX_RESAMPLE_POINTS` (1,000,000), dividing rather than multiplying so the
   check cannot overflow.
@@ -131,8 +138,8 @@ returning a value that could also be a real answer.
 
 ## Testing and validation
 
-- 366 tests in one overlay per topic, with fixtures built in code (no
-  `testdata/`). Two tests read input at two sizes and compare the growth, so a
+- 370 tests in one overlay per topic, with fixtures built in code (no
+  `testdata/`). Three tests read input at two sizes and compare the growth, so a
   return to quadratic reading fails the suite.
 - `tools/fuzz.j` (seeded, about 1,800 inputs from truncated, byte-bent and
   type-swapped fixtures) runs in `tools/check-extra.sh`: each input either
@@ -157,16 +164,16 @@ returning a value that could also be a real answer.
   unaffected.
 - `interpolate` extrapolates for a fraction outside 0..1; far enough out the
   latitude leaves the Earth and it raises.
-- `xml.reader` (`jennifer`'s M30.11, 0.29.0, above the floor) would let the
+- `xml.reader` (`jennifer`'s M30.11, 0.29.0) would let the
   hand scanner go.
 
 ## Dependencies on the interpreter
 
-- Floor `>=0.29.0` for `jennifer` and `jennifer-tiny`, for the declared
-  return types of the exported functions (`func f(...) as T`),
-  `xml.decodeWith` and `time.unixMilliseconds`.
+- Floor `>=0.31.0` for `jennifer` and `jennifer-tiny`: `xml.decode` and
+  `archive.unpack` with an options argument, and the optional `StatsOptions` of
+  `statsOf`.
 - A reached cap as kind `"limit"` (M28.54, M28.55; the deck's caps moved
   under M28.57).
 - The borrowed read-only parameters and copy-free returns of M25.2 (the
   per-function borrow) make the whole-document GPX read affordable. The copy elision of M30.2
-  (0.29.0, above the floor) would cut the remaining per-point copies.
+  (0.29.0) cut the remaining per-point copies.

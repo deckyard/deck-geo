@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # geo - KML 2.2 and its zipped form, KMZ.
 # Spliced into geo.j via include - not a standalone module.
@@ -21,7 +21,7 @@ def const XML_SPACE_ENDS as string init '^[ \t\n\r]+|[ \t\n\r]+$';
  * The most one KMZ entry may inflate to before `readKmz` refuses: 16 MiB.
  *
  * Zip compresses XML at better than 400:1, so the archive's own size says
- * little about what it unpacks to. The cap is passed to `archive.unpackWith`,
+ * little about what it unpacks to. The cap is passed to `archive.unpack`,
  * which stops inflating an entry at the limit, so a hostile archive costs at
  * most this much per entry rather than whatever it claims. 16 MiB is already
  * a large KML - reading one costs far more memory than its text - while the
@@ -474,7 +474,7 @@ func coordinateText(p as Point) {
  * anything beside it - passes `MAX_KMZ_ENTRY_BYTES`, or all of them together
  * pass `MAX_KMZ_TOTAL_BYTES`. A symbolic link, device or FIFO member is
  * skipped, as it holds no file. For a trusted, larger archive, unpack it with
- * `archive.unpackWith` and hand the KML to `readKml`.
+ * `archive.unpack` and hand the KML to `readKml`.
  *
  * @param data {bytes} the archive
  * @return {Document} what the KML inside held
@@ -493,7 +493,7 @@ export func readKmz(data as bytes) as Document {
         skipSpecial: true
     };
     try {
-        $entries = archive.unpackWith("zip", $data, $caps);
+        $entries = archive.unpack("zip", $data, $caps);
     } catch (e) {
         if ($e.kind == "limit") {
             failLimit("the KMZ archive is too large to read (" + kmzLimitBroken($e.message) +
@@ -510,7 +510,7 @@ export func readKmz(data as bytes) as Document {
 }
 
 /**
- * Which KMZ cap an `archive.unpackWith` limit error reports.
+ * Which KMZ cap an `archive.unpack` limit error reports.
  *
  * `archive` raises every cap as `kind` `"limit"` and tells them apart only in
  * the message, so this matches the wording it uses for each.

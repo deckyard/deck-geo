@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # geo - white-box tests for the scan topic.
 # Spliced into geo_test.j via include - run with:
@@ -525,4 +525,17 @@ func testNextChildOfReadsTheLeafNameFlat() {
     # read nesting-aware, the first <p> holds the second and is unclosed too,
     # but only after a walk to the limit
     testing.assertFalse(nextChild($src, 0, len($src)).closed);
+}
+
+func openTagEnd(text as string) {
+    return endOfOpenTag(buffer($text), 2, len($text));
+}
+
+func testEndOfOpenTagScalesToManyAttributes() {
+    # single quotes only: a search for `"` per attribute would cross the tag
+    def one as string init "a='" + strings.replicate("x", 1000) + "' ";
+    def small as string init "<x " + strings.replicate($one, 1000) + ">";
+    def large as string init "<x " + strings.replicate($one, 8000) + ">";
+    testing.assertEqual(openTagEnd($small), len($small));
+    testing.assertTrue(growthRatio(openTagEnd, $small, $large) < 20.0);
 }

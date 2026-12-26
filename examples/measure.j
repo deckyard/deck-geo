@@ -1,7 +1,7 @@
 #!/usr/bin/env -S jennifer run
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 /**
  * measure - what a recorded track adds up to.
@@ -58,7 +58,7 @@ io.printf(
     $stats.maxSpeed);
 
 # The sensor wander is 1.5 m either way; the deck's threshold does not count it.
-def naive as geo.TrackStats init geo.statsWith($points, 0.0, geo.MOVING_SPEED);
+def naive as geo.TrackStats init geo.statsOf($points, geo.StatsOptions{climbThreshold: 0.0});
 io.printf(
     "\nthreshold     %f|prec=0 m counted, against %f|prec=0 m with no\n",
     $stats.ascent,

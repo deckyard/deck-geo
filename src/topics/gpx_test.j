@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # geo - white-box tests for the gpx topic.
 # Spliced into geo_test.j via include - run with:
@@ -268,7 +268,8 @@ func testReadGpxIgnoresMarkupInCommentsAndCdata() {
 func testReadGpxReadsPastAnUnclosedTrackPoint() {
     # the first <trkpt> never closes; the two after it are whole and are kept
     def doc as Document init readGpx("<gpx><trk><trkseg><trkpt lat=\"1\" lon=\"2\"><ele>1</ele>" +
-        "<trkpt lat=\"3\" lon=\"4\"></trkpt><trkpt lat=\"5\" lon=\"6\"></trkpt></trkseg></trk></gpx>");
+        "<trkpt lat=\"3\" lon=\"4\"></trkpt><trkpt lat=\"5\" lon=\"6\"></trkpt></trkseg></trk>" +
+        "</gpx>");
     def pts as list of Point init trackPoints($doc.tracks[0]);
     testing.assertEqual(len($pts), 2);
     testing.assertEqual($pts[0].lat, 3.0);
@@ -279,7 +280,8 @@ func testReadGpxReadsPastAnUnclosedWaypoint() {
     # the unclosed waypoint's <name> is not taken for the document's
     def doc as Document init readGpx("<gpx><wpt lat=\"1\" lon=\"2\"><name>broken</name>" +
         "<wpt lat=\"3\" lon=\"4\"><name>B</name></wpt>" +
-        "<rte><name>R</name><rtept lat=\"7\" lon=\"8\"><name>x</name><rtept lat=\"9\" lon=\"8\" /></rte>" +
+        "<rte><name>R</name><rtept lat=\"7\" lon=\"8\"><name>x</name>" +
+        "<rtept lat=\"9\" lon=\"8\" /></rte>" +
         "<trk><trkseg><trkpt lat=\"5\" lon=\"6\" /></trkseg></trk></gpx>");
     testing.assertEqual($doc.name, "");
     testing.assertEqual(len($doc.waypoints), 1);
@@ -306,7 +308,8 @@ func testReadGpxTakesTheFirstOfARepeatedField() {
 }
 
 func testGpxChildrenAndLeadingFields() {
-    def src as bytes init buffer("<gpx><name>N</name><wpt lat=\"1\" lon=\"2\"><name>W</name></gpx>");
+    def src as bytes init buffer("<gpx><name>N</name><wpt lat=\"1\" lon=\"2\"><name>W</name>" +
+        "</gpx>");
     def root as Node init rootNode($src);
     def kids as list of Node init gpxChildren($src, $root.openEnd, $root.innerEnd, "wpt");
     # name, the unclosed wpt, and the wpt's own name, listed as a sibling
@@ -530,7 +533,8 @@ func testReadGpxFallsBackWhereTheScannerReadsDifferently() {
     # point at the inner open tag, drops it as unclosed, and steps over the
     # <extensions> holding the inner one
     def doc as Document init assertScanReadsDecodable("<gpx><trk><trkseg><trkpt lat=\"1\" " +
-        "lon=\"2\"><extensions><trkpt lat=\"3\" lon=\"4\"/></extensions></trkpt></trkseg></trk></gpx>");
+        "lon=\"2\"><extensions><trkpt lat=\"3\" lon=\"4\"/></extensions></trkpt></trkseg></trk>" +
+        "</gpx>");
     testing.assertEqual(len(trackPoints($doc.tracks[0])), 0);
     # a field holding markup: the scanner keeps the child's text
     $doc = assertScanReadsDecodable("<gpx><metadata><name>a<b>c</b>d</name></metadata></gpx>");
@@ -782,4 +786,28 @@ func testDecodeFitsSkipsTheDecodeOnlyOnTinyPastItsCap() {
     testing.assertFalse(decodeFits($big, "tinygo"));
     testing.assertTrue(decodeFits($big, "go"));
     testing.assertTrue(decodeFits("<gpx><p/></gpx>", "tinygo"));
+}
+
+func manyPointNames(open as string, count as int, close as string) {
+    def parts as list of string init [$open];
+    for (def i in 0..$count) {
+        $parts[] = "<p" + convert.toString($i) + ":" + $close;
+    }
+    return strings.join($parts, "");
+}
+
+func failOnManyWaypointNames() {
+    readGpx(manyPointNames("<gpx>", 101, "wpt lat='1' lon='2'>"));
+}
+
+func failOnManyTrackPointNames() {
+    readGpx(manyPointNames("<gpx><trk><trkseg>", 101, "trkpt lat='1' lon='2'>"));
+}
+
+func testReadGpxCapsPointNames() {
+    # every name costs a search to the end of the parent
+    testing.assertThrows("failOnManyWaypointNames", "limit");
+    testing.assertThrows("failOnManyTrackPointNames", "limit");
+    def few as string init manyPointNames("<gpx>", 100, "wpt lat='1' lon='2'/>") + "</gpx>";
+    testing.assertEqual(len(readGpx($few).waypoints), 100);
 }

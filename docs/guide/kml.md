@@ -83,7 +83,7 @@ about a third the size of its KML.
 
 Zip compresses XML at better than 400:1, so the size of a KMZ says little
 about what it unpacks to: a 1 MB archive can expand to half a gigabyte.
-`readKmz` therefore inflates through `archive.unpackWith` with two caps, and
+`readKmz` therefore inflates through `archive.unpack` with two caps, and
 refuses the archive with `kind` `"limit"` as soon as one is passed:
 
 | Cap | Value | Bounds |
@@ -97,7 +97,7 @@ more than 65,536 entries is refused by `archive` itself.
 
 16 MiB is already a large KML: reading one costs far more memory than its
 text. For a trusted archive that needs more, unpack it yourself with
-`archive.unpackWith` and larger `maxEntryBytes` / `maxTotalBytes`, and pass
+`archive.unpack` and larger `maxEntryBytes` / `maxTotalBytes`, and pass
 the KML entry's text to `readKml`.
 
 A symbolic link, device or FIFO member holds no file, so it is skipped rather

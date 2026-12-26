@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # geo - what a recorded path adds up to.
 # Spliced into geo.j via include - not a standalone module.
@@ -54,9 +54,19 @@ export def struct TrackStats {
 };
 
 /**
+ * What {@link statsOf} counts as climbing and as moving.
+ *
+ * @field climbThreshold {float} how much a rise must be to count, in metres
+ * @field movingSpeed {float} how fast counts as moving, in metres per second
+ */
+export def struct StatsOptions {
+    climbThreshold as float init ASCENT_THRESHOLD,
+    movingSpeed as float init MOVING_SPEED
+};
+
+/**
  * Measure a recorded path.
  *
- * {@link statsWith} with {@link ASCENT_THRESHOLD} and {@link MOVING_SPEED}.
  * The list is one continuous path: on `trackPoints` of a multi-segment track,
  * `distance` includes the gaps between segments. With no elevations the
  * elevation fields are zero and `hasElevation` false; with fewer than two
@@ -64,13 +74,24 @@ export def struct TrackStats {
  * (`maxSpeed` included) are zero and `hasTime` false.
  *
  * @param points {list of Point} the path, in order
+ * @param opts? {StatsOptions} the thresholds
  * @return {TrackStats} what it adds up to
+ * @throws {Error} when either threshold is negative
  * @example
  *   def s as geo.TrackStats init geo.statsOf($doc.tracks[0].segments[0].points);
  *   io.printf("%f|prec=1 km\n", $s.distance / 1000.0);
  */
-export func statsOf(points as list of Point) as TrackStats {
-    return statsWith($points, ASCENT_THRESHOLD, MOVING_SPEED);
+export func statsOf(points as list of Point, opts? as StatsOptions) as TrackStats {
+    if ($opts.climbThreshold < 0.0 or $opts.movingSpeed < 0.0) {
+        fail("a statistics threshold cannot be negative");
+    }
+    def out as TrackStats init emptyStats();
+    $out.points = len($points);
+    if (len($points) == 0) {
+        return $out;
+    }
+    $out = measureElevation($out, $points, $opts.climbThreshold);
+    return measureLegs($out, $points, $opts.movingSpeed);
 }
 
 /**
@@ -81,21 +102,15 @@ export func statsOf(points as list of Point) as TrackStats {
  * @param movingSpeed {float} how fast counts as moving, in metres per second
  * @return {TrackStats} what it adds up to
  * @throws {Error} when either threshold is negative
+ * @deprecated use `geo.statsOf` with `StatsOptions`
  */
 export func statsWith(
     points as list of Point,
     climbThreshold as float,
     movingSpeed as float) as TrackStats {
-    if ($climbThreshold < 0.0 or $movingSpeed < 0.0) {
-        fail("a statistics threshold cannot be negative");
-    }
-    def out as TrackStats init emptyStats();
-    $out.points = len($points);
-    if (len($points) == 0) {
-        return $out;
-    }
-    $out = measureElevation($out, $points, $climbThreshold);
-    return measureLegs($out, $points, $movingSpeed);
+    return statsOf(
+        $points,
+        StatsOptions{climbThreshold: $climbThreshold, movingSpeed: $movingSpeed});
 }
 
 /**

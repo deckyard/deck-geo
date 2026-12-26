@@ -86,11 +86,11 @@ new reference, and the same downwards for `descent`. Wander smaller than the
 threshold never moves the reference, while a slow climb of 1 m steps still
 counts once it has risen 3 m.
 
-`statsWith` takes the climb threshold (metres) and the moving speed (m/s) as
-arguments, and raises if either is negative:
+`StatsOptions` sets the climb threshold (metres) and the moving speed (m/s);
+a negative one raises:
 
 ```jennifer
-def raw as geo.TrackStats init geo.statsWith($points, 0.0, geo.MOVING_SPEED);
+def raw as geo.TrackStats init geo.statsOf($points, geo.StatsOptions{climbThreshold: 0.0});
 ```
 
 [`examples/measure.j`](https://github.com/deckyard/deck-geo/blob/main/examples/measure.j)

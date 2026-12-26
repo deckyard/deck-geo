@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # geo - white-box tests for the stats topic.
 # Spliced into geo_test.j via include - run with:
@@ -82,6 +82,7 @@ func testStatsWithATighterThresholdCountsMore() {
         withElevation(point(47.2692, 11.4061), 502.0)
     ];
     testing.assertEqual(statsOf($flat).ascent, 0.0);
+    testing.assertEqual(statsOf($flat, StatsOptions{climbThreshold: 1.0}).ascent, 2.0);
     testing.assertEqual(statsWith($flat, 1.0, MOVING_SPEED).ascent, 2.0);
 }
 
@@ -151,8 +152,13 @@ func failOnNegativeThreshold() {
     statsWith([], -1.0, 0.5);
 }
 
+func failOnNegativeSpeedOption() {
+    statsOf([], StatsOptions{movingSpeed: -0.5});
+}
+
 func testStatsWithRejectsANegativeThreshold() {
     testing.assertThrows("failOnNegativeThreshold", ERROR_KIND);
+    testing.assertThrows("failOnNegativeSpeedOption", ERROR_KIND);
 }
 
 func testSecondsBetween() {

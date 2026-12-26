@@ -101,7 +101,8 @@ one position:
 <gml:posList srsDimension="3">47.0 11.0 500 47.1 11.1 600</gml:posList>
 ```
 
-Without `srsDimension`, 2 is assumed. Any value other than 2 or 3 raises, and so
+The attribute may also stand on the geometry or an element around it; the
+nearest one applies. Without `srsDimension`, 2 is assumed. Any value other than 2 or 3 raises, and so
 does a count that does not divide into whole positions, rather than shifting
 every coordinate after a stray number. A `<gml:pos>` is one position whatever
 its length; a third number is the elevation.

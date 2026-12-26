@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # geo - GPX 1.0 and 1.1, the GPS exchange format.
 # Spliced into geo.j via include - not a standalone module.
@@ -27,7 +27,8 @@ export def const GPX_CREATOR as string init "@deckyard/geo";
  * @param text {string} the document
  * @return {Document} what it held
  * @throws {Error} when the root is not `<gpx>`, or a point's `lat` or `lon` is
- *   missing, does not parse or is out of range
+ *   missing, does not parse or is out of range; kind `"limit"` when the points
+ *   under one element carry more than 100 different prefixes
  * @example
  *   def doc as geo.Document init geo.readGpx(fs.readString("hike.gpx"));
  */
@@ -454,12 +455,20 @@ func readGpxTrack(src as bytes, node as Node, ns as map of string to string) {
  * @param seg {Node} the `<trkseg>` element
  * @param ns {map of string to string} the root's namespace bindings (`namespaceBindings`)
  * @return {list of Point} the segment's points, in order
- * @throws {Error} when a coordinate is missing, unparseable or out of range
+ * @throws {Error} when a coordinate is missing, unparseable or out of range;
+ *   kind `"limit"` past {@link MAX_POINT_NAMES}
  */
 func readGpxSegment(src as bytes, seg as Node, ns as map of string to string) {
     def points as list of Point init [];
+    def last as string init "";
+    def names as map of string to bool init {};
     def child as Node init nextChildOf($src, $seg.openEnd, $seg.innerEnd, "trkpt");
     while (isNode($child)) {
+        if ($child.name != $last and isGpxPoint(localName($child.name))) {
+            $last = $child.name;
+            $names[$last] = true;
+            checkPointNames(len($names));
+        }
         # A point whose closing tag the file never got to is the damage at the
         # end of an interrupted recording: it is dropped, and every point
         # written before it is kept. A point that *is* closed but carries a bad
@@ -488,15 +497,45 @@ func readGpxSegment(src as bytes, seg as Node, ns as map of string to string) {
  * @param leaf {string} the point element among the children, read as a leaf
  *   ({@link nextChildOf})
  * @return {list of Node} the children, in document order
+ * @throws {Error} kind `"limit"` past {@link MAX_POINT_NAMES}
  */
 func gpxChildren(src as bytes, from as int, limit as int, leaf as string) {
     def out as list of Node init [];
+    def last as string init "";
+    def names as map of string to bool init {};
     def child as Node init nextChildOf($src, $from, $limit, $leaf);
     while (isNode($child)) {
+        if ($child.name != $last and isGpxPoint(localName($child.name))) {
+            $last = $child.name;
+            $names[$last] = true;
+            checkPointNames(len($names));
+        }
         $out[] = $child;
         $child = nextChildOf($src, gpxResume($child), $limit, $leaf);
     }
     return $out;
+}
+
+/**
+ * How many spellings (`wpt`, `gpx:wpt`, ...) the points under one parent may
+ * have.
+ *
+ * A point's end is searched for up to the next open tag of its own spelling,
+ * so each new spelling costs a search to the end of the parent.
+ */
+def const MAX_POINT_NAMES as int init 100;
+
+/**
+ * Check the number of point spellings against {@link MAX_POINT_NAMES}.
+ *
+ * @param count {int} how many spellings the parent has so far
+ * @throws {Error} kind `"limit"` past the cap
+ */
+func checkPointNames(count as int) {
+    if ($count > MAX_POINT_NAMES) {
+        failLimit("GPX points under one element are written with more than " +
+            convert.toString(MAX_POINT_NAMES) + " different names");
+    }
 }
 
 /**

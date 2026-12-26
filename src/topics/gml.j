@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # geo - the GML geometry subset.
 # Spliced into geo.j via include - not a standalone module.
@@ -15,6 +15,18 @@ export def const GML_NAMESPACE as string init "http://www.opengis.net/gml/3.2";
  * {@link readGml}.
  */
 export def const GML_CRS as string init "urn:ogc:def:crs:EPSG::4326";
+
+/**
+ * The reference system in force for an element: its own attributes, or the
+ * nearest enclosing element's.
+ *
+ * @field name {string} the `srsName`, or `""`
+ * @field dimension {string} the `srsDimension` as written, or `""`
+ */
+def struct GmlSrs {
+    name as string,
+    dimension as string
+};
 
 /**
  * Read the geometries out of a GML document.
@@ -36,7 +48,8 @@ export def const GML_CRS as string init "urn:ogc:def:crs:EPSG::4326";
  * Axis order: `pos` and `posList` are latitude first for an `srsName` that is
  * a `urn:` or `opengis.net/def/crs/` name or is absent, and longitude first for
  * `CRS:84` / `CRS84` and any other name, `EPSG:4326` included. The `srsName`
- * nearest the geometry applies. `coordinates` is always read `lon,lat`.
+ * nearest the geometry applies, as does the nearest `srsDimension` (2 or 3; 2
+ * when none is stated) for a `posList`. `coordinates` is always read `lon,lat`.
  *
  * @param text {string} the document
  * @return {Document} the geometries it held
@@ -64,7 +77,7 @@ export func readGml(text as string) as Document {
 func readGmlBytes(src as bytes) {
     def root as Node init rootNode($src);
     def out as Document init document();
-    def rootCrs as string init nodeAttr($src, $root, "srsName");
+    def rootCrs as GmlSrs init inheritedCrs($src, $root, GmlSrs{name: "", dimension: ""});
     # A bare <gml:Point> or <gml:LineString> is a whole GML document, and is
     # what a WFS hands back for a single geometry - so the root is a candidate
     # geometry, not just a container to look inside.
@@ -89,7 +102,7 @@ func readGmlBytes(src as bytes) {
  * @param src {bytes} the whole document
  * @param nodes {list of Node} the children to walk
  * @param name {string} the name inherited from the enclosing feature
- * @param crs {string} the `srsName` inherited from an enclosing element
+ * @param crs {GmlSrs} the reference system inherited from an enclosing element
  * @param depth {int} how many elements deep this call is
  * @return {Document} a fresh document; the argument is not changed
  * @throws {Error} when a coordinate does not parse, or the nesting is too deep
@@ -99,7 +112,7 @@ func collectGml(
     src as bytes,
     nodes as list of Node,
     name as string,
-    crs as string,
+    crs as GmlSrs,
     depth as int) {
     checkDepth($depth, "GML elements");
     def waypoints as list of Point init $into.waypoints;
@@ -133,14 +146,14 @@ func collectGml(
  * @param src {bytes} the whole document
  * @param node {Node} the element
  * @param name {string} the name inherited from the enclosing feature
- * @param crs {string} the `srsName` inherited from an enclosing element
+ * @param crs {GmlSrs} the reference system inherited from an enclosing element
  * @param depth {int} how many elements deep this call is
  * @return {Document} only what this element and its children contributed
  * @throws {Error} when a coordinate does not parse, or the nesting is too deep
  */
-func gmlNode(src as bytes, node as Node, name as string, crs as string, depth as int) {
+func gmlNode(src as bytes, node as Node, name as string, crs as GmlSrs, depth as int) {
     def kind as string init localName($node.name);
-    def here as string init inheritedCrs($src, $node, $crs);
+    def here as GmlSrs init inheritedCrs($src, $node, $crs);
     if (isGmlGeometry($kind)) {
         return gmlGeometry($src, $node, $name, $here, $depth);
     }
@@ -153,19 +166,25 @@ func gmlNode(src as bytes, node as Node, name as string, crs as string, depth as
 }
 
 /**
- * The `srsName` in force for an element.
+ * The reference system in force for an element.
  *
  * @param src {bytes} the whole document
  * @param node {Node} the element
- * @param inherited {string} what the enclosing element declared
- * @return {string} this element's `srsName`, or the inherited one
+ * @param inherited {GmlSrs} what the enclosing element declared
+ * @return {GmlSrs} this element's `srsName` and `srsDimension`, each
+ *   inherited when absent
  */
-func inheritedCrs(src as bytes, node as Node, inherited as string) {
-    def declared as string init nodeAttr($src, $node, "srsName");
-    if ($declared != "") {
-        return $declared;
+func inheritedCrs(src as bytes, node as Node, inherited as GmlSrs) {
+    def out as GmlSrs init $inherited;
+    def name as string init nodeAttr($src, $node, "srsName");
+    if ($name != "") {
+        $out.name = $name;
     }
-    return $inherited;
+    def dimension as string init nodeAttr($src, $node, "srsDimension");
+    if ($dimension != "") {
+        $out.dimension = $dimension;
+    }
+    return $out;
 }
 
 /**
@@ -206,12 +225,12 @@ func isGmlGeometry(name as string) {
  * @param src {bytes} the whole document
  * @param node {Node} the geometry element
  * @param name {string} what to call what comes out of it
- * @param crs {string} the `srsName` in force
+ * @param crs {GmlSrs} the reference system in force
  * @param depth {int} how many elements deep this call is
  * @return {Document} a document holding only what this geometry contributed
  * @throws {Error} when a coordinate does not parse, or the nesting is too deep
  */
-func gmlGeometry(src as bytes, node as Node, name as string, crs as string, depth as int) {
+func gmlGeometry(src as bytes, node as Node, name as string, crs as GmlSrs, depth as int) {
     def kind as string init localName($node.name);
     def out as Document init document();
     if (isGmlMulti($kind)) {
@@ -253,18 +272,18 @@ func isGmlMulti(name as string) {
  *
  * @param src {bytes} the whole document
  * @param node {Node} the geometry element
- * @param crs {string} the `srsName` in force
+ * @param crs {GmlSrs} the reference system in force
  * @param depth {int} how many elements deep this call is
  * @return {list of Point} the positions, in document order
  * @throws {Error} when a coordinate does not parse, or the nesting is too deep
  */
-func gmlPositions(src as bytes, node as Node, crs as string, depth as int) {
+func gmlPositions(src as bytes, node as Node, crs as GmlSrs, depth as int) {
     checkDepth($depth, "GML elements");
     def out as list of Point init [];
     def fields as list of Node init childNodes($src, $node.openEnd, $node.innerEnd);
     for (def field in $fields) {
         def kind as string init localName($field.name);
-        def here as string init inheritedCrs($src, $field, $crs);
+        def here as GmlSrs init inheritedCrs($src, $field, $crs);
         def found as list of Point init positionsOf($src, $field, $kind, $here, $depth);
         for (def p in $found) {
             $out[] = $p;
@@ -279,17 +298,17 @@ func gmlPositions(src as bytes, node as Node, crs as string, depth as int) {
  * @param src {bytes} the whole document
  * @param field {Node} the child element
  * @param kind {string} the child's local name
- * @param crs {string} the `srsName` in force
+ * @param crs {GmlSrs} the reference system in force
  * @param depth {int} how many elements deep this call is
  * @return {list of Point} what it carried, or nothing
  * @throws {Error} when a coordinate does not parse, or the nesting is too deep
  */
-func positionsOf(src as bytes, field as Node, kind as string, crs as string, depth as int) {
+func positionsOf(src as bytes, field as Node, kind as string, crs as GmlSrs, depth as int) {
     if ($kind == "pos") {
-        return parseGmlTuples(nodeText($src, $field), 1, $crs);
+        return parseGmlTuples(nodeText($src, $field), 1, $crs.name);
     }
     if ($kind == "posList") {
-        return parseGmlTuples(nodeText($src, $field), gmlDimension($src, $field), $crs);
+        return parseGmlTuples(nodeText($src, $field), gmlDimension($crs.dimension), $crs.name);
     }
     if ($kind == "coordinates") {
         return gmlCoordinates($src, $field);
@@ -385,16 +404,15 @@ func splitOn(text as string, sep as string) {
 /**
  * How many numbers one position of a `posList` takes.
  *
- * `srsDimension` states it; without one, two is the only safe assumption,
- * because a flat list of numbers cannot be split any other way.
+ * `srsDimension` states it, on the `posList` or an element around it; without
+ * one, two is the only safe assumption, because a flat list of numbers cannot
+ * be split any other way.
  *
- * @param src {bytes} the whole document
- * @param node {Node} the `posList` element
+ * @param stated {string} the `srsDimension` in force, or `""`
  * @return {int} 2 or 3
  * @throws {Error} when `srsDimension` is neither
  */
-func gmlDimension(src as bytes, node as Node) {
-    def stated as string init nodeAttr($src, $node, "srsDimension");
+func gmlDimension(stated as string) {
     if ($stated == "") {
         return 2;
     }

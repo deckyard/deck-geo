@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: LGPL-3.0-only
 # SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev>
-# pragma-jennifer-version: >=0.29.0
+# pragma-jennifer-version: >=0.31.0
 
 # geo - white-box tests for the file topic.
 # Spliced into geo_test.j via include - run with:
@@ -264,4 +264,20 @@ func testOpenSkipsAByteOrderMarkInGeojson() {
     fs.writeString($target, $text);
     testing.assertEqual(open($target).waypoints[0].lat, 1.0);
     testing.assertEqual(readText($text, "geojson").waypoints[0].lon, 2.0);
+}
+
+func failOnOpeningAFilePastTheReadCap() {
+    def dir as string init fs.makeTempDir();
+    defer fs.removeAll($dir);
+    def target as string init path.join($dir, "big.gpx");
+    # sparse: one byte past the 256 MiB fs.readBytes takes
+    def f as fs.File init fs.open($target, "write");
+    fs.seek($f, 268435456);
+    fs.writeString($f, "x");
+    fs.close($f);
+    open($target);
+}
+
+func testOpenKeepsTheKindOfAReadCap() {
+    testing.assertThrows("failOnOpeningAFilePastTheReadCap", "limit");
 }
