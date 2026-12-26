@@ -1,6 +1,3 @@
-<!-- SPDX-License-Identifier: LGPL-3.0-only -->
-<!-- SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev> -->
-
 # GPX
 
 The GPS Exchange Format, the one of the five built for recorded tracks.

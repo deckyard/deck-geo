@@ -1,6 +1,3 @@
-<!-- SPDX-License-Identifier: LGPL-3.0-only -->
-<!-- SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev> -->
-
 # KML and KMZ
 
 KML 2.2, the OGC standard that started as Google Earth™'s format, and KMZ, its

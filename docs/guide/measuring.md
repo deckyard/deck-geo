@@ -1,6 +1,3 @@
-<!-- SPDX-License-Identifier: LGPL-3.0-only -->
-<!-- SPDX-FileCopyrightText: Copyright (C) 2026 mplx <mplx@jennifer-lang.dev> -->
-
 # Measuring
 
 All geodesy here is on a sphere of radius `EARTH_RADIUS` (6,371,008.8 m, the
