@@ -17,6 +17,7 @@
 # Reference
 
 - [Cheatsheet](reference/cheatsheet.md)
+- [Examples](reference/examples.md)
 - [Design](design.md)
 
 # Internal
