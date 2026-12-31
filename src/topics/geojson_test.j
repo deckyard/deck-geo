@@ -91,11 +91,31 @@ func testReadGeojsonReadsAGeometryCollection() {
     testing.assertEqual(len($doc.tracks), 1);
 }
 
-func testReadGeojsonIgnoresAGeometryTypeItDoesNotModel() {
-    def text as string init '{"type": "Sphere", "coordinates": [11, 47]}';
-    def doc as Document init readGeojson($text);
-    testing.assertEqual(len($doc.waypoints), 0);
-    testing.assertEqual(len($doc.tracks), 0);
+func testReadGeojsonRefusesAWrongType() {
+    for (def geometry in [
+        '{"type": "Sphere", "coordinates": [11, 47]}',
+        '{"type": "Pointt", "coordinates": [11, 47]}',
+        '{"type": 5, "coordinates": [11, 47]}',
+        '{"coordinates": [11, 47]}',
+        '{"type": "Feature", "geometry": null}'
+    ]) {
+        def feature as string init '{"type": "Feature", "geometry": ' + $geometry + '}';
+        testing.assertThrowsArgs("readGeojson", [$feature], "geo");
+        testing.assertThrowsArgs(
+            "readGeojson",
+            ['{"type": "GeometryCollection", "geometries": [' + $geometry + ']}'],
+            "geo");
+    }
+    for (def entry in [
+        '{"type": "Point", "coordinates": [11, 47]}',
+        '{"geometry": {"type": "Point", "coordinates": [11, 47]}}',
+        '{"type": "FeatureCollection", "features": []}'
+    ]) {
+        testing.assertThrowsArgs(
+            "readGeojson",
+            ['{"type": "FeatureCollection", "features": [' + $entry + ']}'],
+            "geo");
+    }
 }
 
 /**

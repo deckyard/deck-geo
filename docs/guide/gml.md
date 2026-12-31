@@ -28,8 +28,9 @@ def out as string init geo.writeGml($doc);
 `cs` (number separator, default `,`) and `decimal` (default `.`) attributes,
 so `<gml:coordinates decimal="," cs=" " ts=";">11,5 47,25</gml:coordinates>`
 reads as longitude 11.5, latitude 47.25. A separator that is whitespace
-matches any run of whitespace; two separators that are the same character
-raise.
+matches any run of whitespace. Two separators that are the same character
+raise, as does one that is a digit, a sign or longer than one character, and a
+tuple with an empty member or not two or three of them.
 
 Unlike KML and GeoJSON, a GML polygon's inner rings are not dropped: each
 comes back as a track of its own after the outer ring.
@@ -67,10 +68,15 @@ reference system does, and the common spellings of WGS 84 disagree:
 |---|---|
 | `urn:ogc:def:crs:EPSG::4326` | latitude first |
 | `http://www.opengis.net/def/crs/EPSG/0/4326` | latitude first |
-| any other `urn:` or `opengis.net/def/crs/` name | latitude first |
-| `CRS:84`, `urn:ogc:def:crs:OGC:1.3:CRS84`, any name containing `crs:84` or `crs84` | longitude first |
-| `EPSG:4326`, and any other name | longitude first |
+| `CRS:84`, `urn:ogc:def:crs:OGC:1.3:CRS84`, `http://www.opengis.net/def/crs/OGC/1.3/CRS84` | longitude first |
+| `EPSG:4326`, `http://www.opengis.net/gml/srs/epsg.xml#4326` | longitude first |
 | absent | latitude first, the GML default |
+| anything else | raises |
+
+`4979`, the three-dimensional WGS 84, is read like `4326`, and `CRS84h` like
+`CRS84`. ETRS89 (`4258`, three-dimensional `4937`), the European system, is
+read like `4326` too, its numbers taken as they are: it differs from WGS 84 by
+less than a metre.
 
 The same two numbers name different places depending on that attribute. Both
 of these are Innsbruck:
@@ -84,10 +90,9 @@ The `srsName` nearest the geometry applies; a geometry without one inherits
 it from the closest enclosing element that has one. Names are compared
 case-insensitively.
 
-**No reprojection is performed.** Coordinates are read as WGS 84 degrees
-whatever the CRS. A document in a projected system (a national grid, a UTM
-zone) reads eastings and northings as degrees, and the range check usually
-rejects them with an error.
+**No reprojection is performed.** A geometry in any other system (a national
+grid, a UTM zone, ETRS89 or NAD83 degrees) raises, naming the `srsName`. That
+holds for `<gml:coordinates>` too, although its axis order is fixed.
 
 ## posList and srsDimension
 

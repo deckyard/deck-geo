@@ -362,3 +362,95 @@ func testGmlDoesNotTakeSrsNameFromInsideAnotherAttribute() {
 #     testing.assertEqual(len($doc.tracks), 1);
 #     testing.assertEqual(len(trackPoints($doc.tracks[0])), 4);
 # }
+
+/**
+ * Read a GML point.
+ *
+ * @param attrs {string} the attributes of the `Point`
+ * @param inner {string} its content
+ * @return {Document} the document
+ */
+func readPoint(attrs as string, inner as string) {
+    return readGml("<gml:Point " + $attrs + ">" + $inner + "</gml:Point>");
+}
+
+func testOnlyWgs84AndEtrs89SrsNamesAreRead() {
+    def pos as string init "<gml:pos>47.2 11.4</gml:pos>";
+    def tuple as string init "<gml:coordinates>11.4,47.2</gml:coordinates>";
+    for (def name in [
+        "urn:ogc:def:crs:EPSG::3857",
+        "EPSG:31287",
+        "EPSG:43260",
+        "http://www.opengis.net/def/crs/EPSG/0/32633",
+        "urn:ogc:def:crs:EPSG::4269",
+        "EPSG:42580",
+        "84",
+        "x crs84"
+    ]) {
+        testing.assertThrowsArgs("readPoint", ['srsName="' + $name + '"', $pos], "geo");
+        testing.assertThrowsArgs("readPoint", ['srsName="' + $name + '"', $tuple], "geo");
+    }
+    for (def name in [
+        "urn:ogc:def:crs:EPSG::4326",
+        "urn:ogc:def:crs:EPSG:6.6:4326",
+        "urn:x-ogc:def:crs:EPSG:4326",
+        "URN:OGC:DEF:CRS:EPSG::4979",
+        "http://www.opengis.net/def/crs/EPSG/0/4979",
+        "urn:ogc:def:crs:EPSG::4258",
+        "http://www.opengis.net/def/crs/EPSG/0/4258",
+        "urn:ogc:def:crs:EPSG::4937"
+    ]) {
+        testing.assertTrue(gmlLatitudeFirst($name));
+    }
+    for (def name in [
+        "EPSG:4326",
+        "epsg:4979",
+        "EPSG:4258",
+        "CRS:84",
+        "CRS84",
+        "OGC:CRS84",
+        "urn:ogc:def:crs:OGC::CRS84",
+        "urn:ogc:def:crs:CRS::84",
+        "http://www.opengis.net/def/crs/OGC/1.3/CRS84",
+        "http://www.opengis.net/def/crs/OGC/0/CRS84h",
+        "http://www.opengis.net/gml/srs/epsg.xml#4326"
+    ]) {
+        testing.assertFalse(gmlLatitudeFirst($name));
+    }
+    # the name nearest the geometry counts, so an outer one may be another
+    def doc as Document init readGml('<gml:MultiPoint srsName="EPSG:3857"><gml:Point ' +
+        'srsName="CRS:84"><gml:pos>11.4 47.2</gml:pos></gml:Point></gml:MultiPoint>');
+    testing.assertEqual($doc.waypoints[0].lat, 47.2);
+}
+
+func testAPosIsOnePosition() {
+    testing.assertThrowsArgs("readPoint", ["", "<gml:pos>47 11 5 6 7</gml:pos>"], "geo");
+    testing.assertThrowsArgs("readPoint", ["", "<gml:pos>47</gml:pos>"], "geo");
+    def three as string init 'srsDimension="3"';
+    testing.assertThrowsArgs("readPoint", [$three, "<gml:pos>47 11</gml:pos>"], "geo");
+    testing.assertEqual(readPoint($three, "<gml:pos>47 11 5</gml:pos>").waypoints[0].ele, 5.0);
+}
+
+func testCoordinatesSeparatorsAreOneCharacter() {
+    for (def attrs in ['decimal="1"', 'decimal="-"', 'ts="ab"', 'cs="+"']) {
+        def inner as string init "<gml:coordinates " + $attrs + ">11.4,47.2</gml:coordinates>";
+        testing.assertThrowsArgs("readPoint", ["", $inner], "geo");
+    }
+}
+
+func testCoordinatesWithSeparatorsKeepEmptyMembers() {
+    for (def tuple in ["11,5 47,25 1 2", "11,5", "11.5:47:", "11.5::47"]) {
+        def attrs as string init 'decimal="," cs=" " ts=";"';
+        if (strings.contains($tuple, ":")) {
+            $attrs = 'cs=":"';
+        }
+        def inner as string init "<gml:coordinates " + $attrs + ">" + $tuple +
+            "</gml:coordinates>";
+        testing.assertThrowsArgs("readPoint", ["", $inner], "geo");
+    }
+    # a comma that is neither separator is not split on
+    testing.assertThrowsArgs(
+        "readPoint",
+        ["", '<gml:coordinates cs=" " ts=";">1,5 47.2</gml:coordinates>'],
+        "geo");
+}

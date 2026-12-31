@@ -420,3 +420,17 @@ func testReadKmzSkipsASymbolicLink() {
     testing.assertEqual($doc.waypoints[0].lat, 47.0);
     testing.assertEqual($doc.waypoints[0].lon, 11.0);
 }
+
+func testATupleHasTwoOrThreeMembers() {
+    for (def text in ["11.4,47.2,", "11.4,47.2,1,2", "11.4,47.2,1,2,x", ",47.2", "11.4,", "11.4"]) {
+        testing.assertThrowsArgs("parseCoordinates", [$text], "geo");
+    }
+    testing.assertEqual(len(parseCoordinates("11.4,47.2\n 11.5,47.3,600\t")), 2);
+}
+
+func testOnlyXmlWhitespaceSurroundsANumber() {
+    def nbsp as string init convert.fromCodepoint(160);
+    testing.assertThrowsArgs("number", [$nbsp + "5", "x"], "geo");
+    testing.assertThrowsArgs("parseCoordinates", ["11.4," + $nbsp + "47.2"], "geo");
+    testing.assertEqual(number(" \t\r\n5\n", "x"), 5.0);
+}

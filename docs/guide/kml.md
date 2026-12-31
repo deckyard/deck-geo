@@ -21,7 +21,8 @@ order. The deck swaps it on read and write:
 ```
 
 reads as latitude 47.3122, longitude 11.3889, elevation 2334 m. Tuples are
-separated by any run of whitespace, newlines and indentation included.
+separated by any run of whitespace, newlines and indentation included. A tuple
+with an empty member, or not two or three of them, raises.
 
 ## What is read
 

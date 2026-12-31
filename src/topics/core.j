@@ -330,8 +330,8 @@ def const NUMBER_PATTERN as string init '^[+-]?(?:[0-9]+(?:\.[0-9]*)?|' +
 /**
  * Parse a decimal number out of document text.
  *
- * Leading and trailing whitespace is tolerated, because XML indentation puts
- * it there. Anything else is an error: a coordinate that does not parse is
+ * Leading and trailing XML whitespace (space, tab, CR, LF) is tolerated,
+ * because indentation puts it there. Anything else is an error: a coordinate that does not parse is
  * damage a reader cannot work around. Only {@link NUMBER_PATTERN} is read:
  * `convert.toFloat` alone also takes Jennifer literals (`1_0`, `0x1p4`).
  *
@@ -341,7 +341,11 @@ def const NUMBER_PATTERN as string init '^[+-]?(?:[0-9]+(?:\.[0-9]*)?|' +
  * @throws {Error} when the text is not a number
  */
 func number(s as string, what as string) {
-    def trimmed as string init strings.trim($s);
+    def trimmed as string init $s;
+    # most numbers carry no whitespace: trim only what does not match as it is
+    if (not regex.matches(NUMBER_PATTERN, $s)) {
+        $trimmed = regex.replace(XML_SPACE_ENDS, $s, "");
+    }
     if ($trimmed == "") {
         fail($what + " is empty");
     }

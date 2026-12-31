@@ -23,7 +23,8 @@
  * @return {Document} what it held
  * @throws {Error} when the text is not JSON, the root is not an object with a
  *   string `type`, a feature or geometry is not an object (a feature's
- *   `geometry` may be `null`), or a position is malformed or out of range;
+ *   `geometry` may be `null`) or its `type` is absent or not one RFC 7946
+ *   allows there, or a position is malformed or out of range;
  *   kind `"limit"` when geometry collections nest past `MAX_NESTING`, or the
  *   text past `json.decode`'s nesting or node caps
  * @example
@@ -43,11 +44,8 @@ export func readGeojson(text as string) as Document {
     # Valid JSON that is not GeoJSON - an array, a scalar, an object with no
     # "type" - is refused rather than read as an empty document.
     jsonObject($root, "not a GeoJSON document: the root");
-    if (not json.has($root, "/type") or json.typeOf(json.get($root, "/type")) != "string") {
-        fail("not a GeoJSON document: the root has no \"type\" string");
-    }
+    def kind as string init geojsonType($root, "not a GeoJSON document: the root");
     def out as Document init document();
-    def kind as string init jsonString($root, "/type");
     if ($kind == "FeatureCollection") {
         return readFeatureCollection($out, $root);
     }
@@ -84,7 +82,12 @@ func readFeatureCollection(into as Document, root as json.Value) {
     for (def i as int init 0; $i < $count; $i = $i + 1) {
         def at as string init "/features/" + convert.toString($i);
         def feature as json.Value init json.get($root, $at);
-        jsonObject($feature, "GeoJSON feature " + convert.toString($i));
+        def what as string init "GeoJSON feature " + convert.toString($i);
+        jsonObject($feature, $what);
+        def kind as string init geojsonType($feature, $what);
+        if ($kind != "Feature") {
+            fail($what + " is a " + quoted($kind) + ", not a Feature");
+        }
         def got as Document init readFeature($feature, 0);
         for (def p in $got.waypoints) {
             $waypoints[] = $p;
@@ -137,6 +140,32 @@ func featureProperty(feature as json.Value, key as string) {
     return jsonString($feature, "/properties/" + $key);
 }
 
+/** The geometry types of RFC 7946, all of which are read. */
+def const GEOMETRY_TYPES as list of string init [
+    "Point",
+    "MultiPoint",
+    "LineString",
+    "MultiLineString",
+    "Polygon",
+    "MultiPolygon",
+    "GeometryCollection"
+];
+
+/**
+ * The `type` of a GeoJSON object.
+ *
+ * @param node {json.Value} the object
+ * @param what {string} what it is, for the error message
+ * @return {string} the type as written
+ * @throws {Error} when it is absent or not a string
+ */
+func geojsonType(node as json.Value, what as string) {
+    if (not json.has($node, "/type") or json.typeOf(json.get($node, "/type")) != "string") {
+        fail($what + " has no \"type\" string");
+    }
+    return jsonString($node, "/type");
+}
+
 /**
  * Read one geometry.
  *
@@ -146,7 +175,8 @@ func featureProperty(feature as json.Value, key as string) {
  * @param sym {string} the symbol to draw a point with
  * @param depth {int} how many levels deep this call is
  * @return {Document} a document holding only what this geometry contributed
- * @throws {Error} when a position is malformed, or the nesting is too deep
+ * @throws {Error} when its `type` is not one of {@link GEOMETRY_TYPES}, a position is
+ *   malformed, or the nesting is too deep
  */
 func readGeometry(
     geometry as json.Value,
@@ -155,7 +185,10 @@ func readGeometry(
     sym as string,
     depth as int) {
     checkDepth($depth, "GeoJSON geometries");
-    def kind as string init jsonString($geometry, "/type");
+    def kind as string init geojsonType($geometry, "a GeoJSON geometry");
+    if (not lists.contains(GEOMETRY_TYPES, $kind)) {
+        fail(quoted($kind) + " is not a GeoJSON geometry type");
+    }
     if ($kind == "GeometryCollection") {
         return readGeometryCollection($geometry, $name, $desc, $sym, $depth);
     }
@@ -267,11 +300,11 @@ func multiPointDocument(coords as json.Value, name as string, desc as string, sy
  * `Polygon` and `MultiPolygon` are read as their outer rings - the inner rings
  * that cut holes have nowhere to go in a point-and-path model.
  *
- * @param kind {string} the geometry's `type`
+ * @param kind {string} the geometry's `type`, one of those four
  * @param coords {json.Value} the coordinate array
  * @param name {string} what to call the track
  * @param desc {string} a longer description
- * @return {Document} a document holding the track, or nothing for a type this deck does not read
+ * @return {Document} a document holding the track
  * @throws {Error} when a position is malformed
  */
 func lineDocument(kind as string, coords as json.Value, name as string, desc as string) {
@@ -281,10 +314,8 @@ func lineDocument(kind as string, coords as json.Value, name as string, desc as 
         $runs[] = readPositions($coords);
     } elseif ($kind == "MultiLineString" or $kind == "Polygon") {
         $runs = readPositionLists($coords);
-    } elseif ($kind == "MultiPolygon") {
-        $runs = readPolygonRings($coords);
     } else {
-        return $out;
+        $runs = readPolygonRings($coords);
     }
     if ($kind == "Polygon" and len($runs) > 1) {
         $runs = [$runs[0]];

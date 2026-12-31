@@ -45,17 +45,22 @@ def struct GmlSrs {
  * geometries inside it. A `Polygon` yields one track per ring, interior rings
  * included.
  *
- * Axis order: `pos` and `posList` are latitude first for an `srsName` that is
- * a `urn:` or `opengis.net/def/crs/` name or is absent, and longitude first for
- * `CRS:84` / `CRS84` and any other name, `EPSG:4326` included. The `srsName`
- * nearest the geometry applies, as does the nearest `srsDimension` (2 or 3; 2
- * when none is stated) for a `posList`. `coordinates` is always read `lon,lat`.
+ * Only WGS 84 degrees are read: a geometry whose `srsName` is not a name of
+ * EPSG 4326, EPSG 4979 or CRS84 raises. Axis order: `pos` and `posList` are
+ * latitude first when the `srsName` is absent or the `urn:` or
+ * `opengis.net/def/crs/` name of an EPSG code, and longitude first for CRS84
+ * and the short `EPSG:4326`. The `srsName` nearest the geometry applies, as
+ * does the nearest `srsDimension` (2 or 3): a `pos` must have that many
+ * numbers, or 2 or 3 when none is stated, and a `posList` is divided by it, or
+ * by 2. `coordinates` is always read `lon,lat`.
  *
  * @param text {string} the document
  * @return {Document} the geometries it held
  * @throws {Error} when the text holds no XML element, a coordinate does not parse
- *   or is out of range, a list does not divide into positions, or a
- *   `coordinates` element names the same separator twice; kind `"limit"` when
+ *   or is out of range, a geometry's `srsName` is another reference system, a
+ *   `pos` or a list does not divide into positions, or a `coordinates` element
+ *   names the same separator twice or one that is not a single character other
+ *   than a digit or a sign; kind `"limit"` when
  *   the nesting passes `MAX_NESTING`
  * @example
  *   def doc as geo.Document init geo.readGml(fs.readString("features.gml"));
@@ -305,12 +310,14 @@ func gmlPositions(src as bytes, node as Node, crs as GmlSrs, depth as int) {
  */
 func positionsOf(src as bytes, field as Node, kind as string, crs as GmlSrs, depth as int) {
     if ($kind == "pos") {
-        return parseGmlTuples(nodeText($src, $field), 1, $crs.name);
+        return parseGmlPos(nodeText($src, $field), $crs);
     }
     if ($kind == "posList") {
         return parseGmlTuples(nodeText($src, $field), gmlDimension($crs.dimension), $crs.name);
     }
     if ($kind == "coordinates") {
+        # always longitude first, but only in a system this deck reads
+        gmlLatitudeFirst($crs.name);
         return gmlCoordinates($src, $field);
     }
     if ($field.openEnd < $field.innerEnd) {
@@ -330,8 +337,8 @@ func positionsOf(src as bytes, field as Node, kind as string, crs as GmlSrs, dep
  * @param src {bytes} the whole document
  * @param node {Node} the `coordinates` element
  * @return {list of Point} the positions, in order
- * @throws {Error} when two separators are the same character, a tuple has fewer
- *   than two numbers, or one does not parse or is out of range
+ * @throws {Error} when a separator is not one allowed or two are the same character, a
+ *   tuple has not two or three numbers, or one does not parse or is out of range
  */
 func gmlCoordinates(src as bytes, node as Node) {
     def text as string init nodeText($src, $node);
@@ -345,9 +352,13 @@ func gmlCoordinates(src as bytes, node as Node) {
         fail("GML coordinates separators ts " + quoted($ts) + ", cs " + quoted($cs) +
             " and decimal " + quoted($point2) + " are not all different");
     }
-    def tuples as list of string init [];
+    def out as list of Point init [];
     for (def tuple in splitOn($text, $ts)) {
-        def numbers as list of string init splitOn($tuple, $cs);
+        def numbers as list of string init whitespaceFields($tuple);
+        if ($cs != " ") {
+            # an empty member is an error, not one to skip
+            $numbers = strings.split($tuple, $cs);
+        }
         if ($point2 != ".") {
             def plain as list of string init [];
             for (def n in $numbers) {
@@ -355,9 +366,9 @@ func gmlCoordinates(src as bytes, node as Node) {
             }
             $numbers = $plain;
         }
-        $tuples[] = strings.join($numbers, ",");
+        $out[] = tuplePoint($numbers, $tuple);
     }
-    return coordinateTuples($tuples);
+    return $out;
 }
 
 /**
@@ -368,6 +379,7 @@ func gmlCoordinates(src as bytes, node as Node) {
  * @param attr {string} `ts`, `cs` or `decimal`
  * @param fallback {string} the separator when the attribute is absent or empty
  * @return {string} the separator; any whitespace comes back as `" "`
+ * @throws {Error} when it is longer than one character, a digit or a sign
  */
 func gmlSeparator(src as bytes, node as Node, attr as string, fallback as string) {
     def stated as string init nodeAttr($src, $node, $attr);
@@ -376,6 +388,10 @@ func gmlSeparator(src as bytes, node as Node, attr as string, fallback as string
     }
     if (len(whitespaceFields($stated)) == 0) {
         return " ";
+    }
+    if (len($stated) != 1 or strings.contains("0123456789+-", $stated)) {
+        fail("GML coordinates separator " + $attr + " " + quoted($stated) +
+            " is not one character other than a digit or a sign");
     }
     return $stated;
 }
@@ -426,24 +442,38 @@ func gmlDimension(stated as string) {
 }
 
 /**
+ * Parse a GML `<pos>`: one position.
+ *
+ * @param text {string} the element's content
+ * @param crs {GmlSrs} the reference system in force
+ * @return {list of Point} the position, alone in a list
+ * @throws {Error} when it has not as many numbers as `srsDimension` says, or without one
+ *   not 2 or 3, or a number does not parse
+ */
+func parseGmlPos(text as string, crs as GmlSrs) {
+    def count as int init len(whitespaceFields($text));
+    if ($count < 2 or $count > 3) {
+        fail("a GML position has two or three numbers, not " + convert.toString($count));
+    }
+    if ($crs.dimension != "" and gmlDimension($crs.dimension) != $count) {
+        fail("a GML position of " + convert.toString($count) + " numbers does not match" +
+            " srsDimension " + quoted($crs.dimension));
+    }
+    return parseGmlTuples($text, $count, $crs.name);
+}
+
+/**
  * Parse a whitespace-separated run of GML coordinate numbers.
  *
  * @param text {string} the element's content
- * @param dimension {int} how many numbers one position takes, 1 for a bare `pos`
+ * @param stride {int} how many numbers one position takes, 2 or 3
  * @param crs {string} the `srsName` in force
  * @return {list of Point} the positions, in order
- * @throws {Error} when the count is not a whole number of positions, or one does not parse
+ * @throws {Error} when the count is not a whole number of positions, one does not parse, or
+ *   `crs` is not a name of WGS 84
  */
-func parseGmlTuples(text as string, dimension as int, crs as string) {
+func parseGmlTuples(text as string, stride as int, crs as string) {
     def fields as list of string init whitespaceFields($text);
-    def stride as int init $dimension;
-    if ($stride == 1) {
-        # A bare <pos> is one position, however many numbers it carries.
-        $stride = len($fields);
-    }
-    if ($stride < 2) {
-        fail("a GML position needs at least two numbers");
-    }
     if (len($fields) % $stride != 0) {
         fail("a GML coordinate list of " + convert.toString(len($fields)) +
             " numbers does not divide into positions of " + convert.toString($stride));
@@ -484,6 +514,24 @@ func gmlPoint(fields as list of string, at as int, stride as int, latFirst as bo
 }
 
 /**
+ * The OGC names read with latitude first, in lower case: WGS 84 (EPSG 4326,
+ * three-dimensional 4979) and ETRS89 (EPSG 4258, three-dimensional 4937) as a
+ * URN or an `opengis.net/def/crs/` URL.
+ */
+def const DEGREES_LATITUDE_FIRST as string init '^(?:urn:(?:x-)?ogc:def:crs:epsg:(?:[0-9.]*:)?|' +
+    'https?://(?:www\.)?opengis\.net/def/crs/epsg/[0-9.]+/)(?:4326|4979|4258|4937)$';
+
+/**
+ * The names read with longitude first, in lower case: CRS84 (`h` with a
+ * height) in each spelling, and `EPSG:4326`, `4979`, `4258` or `4937` in the
+ * short form or as a GML 2 URL.
+ */
+def const DEGREES_LONGITUDE_FIRST as string init '^(?:' +
+    'urn:(?:x-)?ogc:def:crs:(?:ogc|crs):(?:[0-9.]*:)?(?:crs:?)?84h?|' +
+    'https?://(?:www\.)?opengis\.net/def/crs/ogc/[0-9.]+/crs84h?|(?:ogc:)?crs:?84h?|' +
+    '(?:epsg:|https?://(?:www\.)?opengis\.net/gml/srs/epsg\.xml#)(?:4326|4979|4258|4937))$';
+
+/**
  * Whether a CRS name puts latitude before longitude.
  *
  * The URN form of EPSG:4326 is latitude first, as is its
@@ -493,19 +541,20 @@ func gmlPoint(fields as list of string, at as int, stride as int, latFirst as bo
  *
  * @param crs {string} the `srsName`, or `""`
  * @return {bool} whether latitude comes first
+ * @throws {Error} when the name is not one of WGS 84 or ETRS89 in
+ *   degrees
  */
 func gmlLatitudeFirst(crs as string) {
-    def name as string init strings.lower(strings.trim($crs));
+    def name as string init strings.lower(regex.replace(XML_SPACE_ENDS, $crs, ""));
     if ($name == "") {
         return true;
     }
-    if (strings.contains($name, "crs:84") or strings.contains($name, "crs84")) {
-        return false;
-    }
-    # The http form is the OGC's own name for the URN, used by GML 3.2 and
-    # INSPIRE, and means the same axis order.
-    if (strings.startsWith($name, "urn:") or strings.contains($name, "opengis.net/def/crs/")) {
+    if (regex.matches(DEGREES_LATITUDE_FIRST, $name)) {
         return true;
+    }
+    if (not regex.matches(DEGREES_LONGITUDE_FIRST, $name)) {
+        fail("srsName " + quoted($crs) + " is not WGS 84 or ETRS89 (EPSG 4326, 4979, 4258, 4937" +
+            " or CRS84)");
     }
     return false;
 }

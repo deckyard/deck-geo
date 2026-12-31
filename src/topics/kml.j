@@ -264,7 +264,7 @@ func geometryPoints(src as bytes, geometry as Node, depth as int) {
  *
  * @param text {string} the element's content
  * @return {list of Point} the points, in order
- * @throws {Error} when a tuple has fewer than two numbers, or one does not parse
+ * @throws {Error} when a tuple has not two or three numbers, or one does not parse
  * @example
  *   parseCoordinates("11.4041,47.2692,574");
  */
@@ -280,7 +280,7 @@ func parseCoordinates(text as string) {
  *
  * @param tuples {list of string} one `lon,lat` or `lon,lat,ele` per entry
  * @return {list of Point} the points, in order
- * @throws {Error} when a tuple has fewer than two numbers, or one does not parse
+ * @throws {Error} when a tuple has not two or three numbers, or one does not parse
  *   or is out of range
  */
 func coordinateTuples(tuples as list of string) {
@@ -290,16 +290,33 @@ func coordinateTuples(tuples as list of string) {
         if (len($numbers) < 2) {
             fail("coordinate tuple " + quoted($tuple) + " has no comma");
         }
-        def lon as float init number($numbers[0], "a KML longitude");
-        def lat as float init number($numbers[1], "a KML latitude");
-        checkCoord($lat, $lon);
-        def p as Point init point($lat, $lon);
-        if (len($numbers) > 2 and strings.trim($numbers[2]) != "") {
-            $p = withElevation($p, number($numbers[2], "a KML elevation"));
-        }
-        $out[] = $p;
+        $out[] = tuplePoint($numbers, $tuple);
     }
     return $out;
+}
+
+/**
+ * The point one `lon,lat[,ele]` tuple names.
+ *
+ * @param numbers {list of string} the tuple's members
+ * @param tuple {string} the tuple as written, for the error message
+ * @return {Point} the point
+ * @throws {Error} when there are not two or three members, or one does not parse or is out
+ *   of range
+ */
+func tuplePoint(numbers as list of string, tuple as string) {
+    if (len($numbers) < 2 or len($numbers) > 3) {
+        fail("coordinate tuple " + quoted($tuple) + " has " + convert.toString(len($numbers)) +
+            " members, not 2 or 3");
+    }
+    def lon as float init number($numbers[0], "a KML longitude");
+    def lat as float init number($numbers[1], "a KML latitude");
+    checkCoord($lat, $lon);
+    def p as Point init point($lat, $lon);
+    if (len($numbers) > 2) {
+        $p = withElevation($p, number($numbers[2], "a KML elevation"));
+    }
+    return $p;
 }
 
 /**

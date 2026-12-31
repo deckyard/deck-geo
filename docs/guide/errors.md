@@ -15,8 +15,10 @@ try {
 ```
 
 A reader raises on: a root element of another format, a coordinate that is
-not a number or lies outside -90..90 / -180..180, a GML coordinate list that
-does not divide into whole positions, JSON that is not GeoJSON, a KMZ with no
+not a number or lies outside -90..90 / -180..180, a KML tuple or GML
+position that has not two or three numbers, a GML coordinate list that does not
+divide into whole positions, a GML geometry in another reference system than
+WGS 84 or ETRS89, JSON that is not GeoJSON, a KMZ with no
 KML inside or one past `MAX_KMZ_ENTRY_BYTES` / `MAX_KMZ_TOTAL_BYTES`, an
 extension that names no format, and nesting deeper than `MAX_NESTING` (100).
 
