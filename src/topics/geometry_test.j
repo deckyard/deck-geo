@@ -317,8 +317,8 @@ func testResampleEmitsASampleThatLandsOnAVertex() {
 }
 
 func failOnResamplingIntoTooManyPoints() {
-    # 1,112 m at 1 mm is 1.1 million points
-    resample([point(0.0, 0.0), point(0.0, 0.01)], 0.001);
+    # 1,112 m at 1 cm is 111,195 points
+    resample([point(0.0, 0.0), point(0.0, 0.01)], 0.01);
 }
 
 func failOnASpacingBelowTheRoundingStep() {
@@ -329,7 +329,7 @@ func failOnASpacingBelowTheRoundingStep() {
 func testResampleRefusesMoreThanMaxResamplePoints() {
     testing.assertThrows("failOnResamplingIntoTooManyPoints", "limit");
     testing.assertThrows("failOnASpacingBelowTheRoundingStep", "limit");
-    testing.assertEqual(MAX_RESAMPLE_POINTS, 1000000);
+    testing.assertEqual(MAX_RESAMPLE_POINTS, 100000);
     # a degree on the equator, 111,195 m, at 1 km: samples at 1..111 km plus both ends
     testing.assertEqual(len(resample([point(0.0, 0.0), point(0.0, 1.0)], 1000.0)), 113);
 }
@@ -412,4 +412,43 @@ func testInterpolateCarriesNoTimeOrName() {
     # an interpolated point was never recorded, so it has no stamp of its own
     testing.assertFalse($middle.hasTime);
     testing.assertEqual($middle.name, "");
+}
+
+func testCrossTrackOfAPlaceWrittenTwoWays() {
+    def p as Point init point(20.0, 30.0);
+    for (def leg in [
+        [point(90.0, 0.0), point(90.0, 120.0)],
+        [point(60.0, -180.0), point(60.0, 180.0)]
+    ]) {
+        testing.assertEqual(crossTrackDistance($p, $leg[0], $leg[1]), distance($leg[0], $p));
+    }
+    # a leg of a millimetre still has a direction
+    def a as Point init point(0.0, 0.0);
+    def b as Point init point(0.0, 0.00000001);
+    closeEnough(crossTrackDistance(point(1.0, 5.0), $a, $b), 111195.0, 1.0);
+}
+
+/**
+ * The milliseconds `simplify` takes on a zigzag of equal offsets, best of three.
+ *
+ * @param n {int} how many points
+ * @return {float} the milliseconds, at least 1
+ */
+func zigzagMillis(n as int) {
+    def path as list of Point init [];
+    for (def i in 0..$n) {
+        $path[] = point(convert.toFloat($i % 2) * 0.001, convert.toFloat($i) * 0.0001);
+    }
+    def best as float init 1e9;
+    for (def round in 0..3) {
+        def started as time.Time init time.now();
+        testing.assertEqual(len(simplify($path, 0.0)), $n);
+        $best = math.min($best, convert.toFloat(time.milliseconds(time.sub(time.now(), $started))));
+    }
+    return math.max($best, 1.0);
+}
+
+func testSimplifySplitsEqualOffsetsInTheMiddle() {
+    # eight times the points: about 11 times the work, 64 when peeled one by one
+    testing.assertTrue(zigzagMillis(1600) < 30.0 * zigzagMillis(200));
 }

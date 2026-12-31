@@ -13,6 +13,12 @@
  */
 export def const GEOHASH_ALPHABET as string init "0123456789bcdefghjkmnpqrstuvwxyz";
 
+/** {@link GEOHASH_ALPHABET} in capitals, which a hash may also be written in. */
+def const GEOHASH_CAPITALS as string init "0123456789BCDEFGHJKMNPQRSTUVWXYZ";
+
+/** The longest geohash written or read; its box is far below a nanometre. */
+def const GEOHASH_LONGEST as int init 20;
+
 /** A default length to pass to {@link geohash}: a cell of about 4.8 m. */
 export def const GEOHASH_LENGTH as int init 9;
 
@@ -35,7 +41,7 @@ export def const GEOHASH_LENGTH as int init 9;
  *   geo.geohash(geo.point(47.2692, 11.4041), 7);   # "u22hgt0"
  */
 export func geohash(p as Point, length as int) as string {
-    if ($length < 1 or $length > 20) {
+    if ($length < 1 or $length > GEOHASH_LONGEST) {
         fail("geohash length " + convert.toString($length) + " is outside 1..20");
     }
     def minLat as float init -90.0;
@@ -80,9 +86,12 @@ export func geohash(p as Point, length as int) as string {
 /**
  * The box a geohash names.
  *
+ * ASCII capitals are read as their lower case letters.
+ *
  * @param hash {string} the geohash to decode
  * @return {Bounds} the box the hash covers
- * @throws {Error} when the hash is empty or holds a character the alphabet has no place for
+ * @throws {Error} when the hash is empty, longer than 20 characters or holds a character the
+ *   alphabet has no place for
  * @example
  *   def box as geo.Bounds init geo.geohashBounds("u22hgt0");
  */
@@ -90,13 +99,19 @@ export func geohashBounds(hash as string) as Bounds {
     if (len($hash) == 0) {
         fail("an empty string is not a geohash");
     }
+    if (len($hash) > GEOHASH_LONGEST) {
+        fail("a geohash of " + convert.toString(len($hash)) + " characters is longer than 20");
+    }
     def minLat as float init -90.0;
     def maxLat as float init 90.0;
     def minLon as float init -180.0;
     def maxLon as float init 180.0;
     def even as bool init true;
-    for (def ch in strings.chars(strings.lower($hash))) {
+    for (def ch in strings.chars($hash)) {
         def value as int init strings.indexOf(GEOHASH_ALPHABET, $ch);
+        if ($value < 0) {
+            $value = strings.indexOf(GEOHASH_CAPITALS, $ch);
+        }
         if ($value < 0) {
             fail("\"" + $ch + "\" is not a geohash character");
         }
@@ -141,7 +156,8 @@ func halve(low as float, high as float, bit as int) {
  *
  * @param hash {string} the geohash to decode
  * @return {Point} the centre of the box
- * @throws {Error} when the hash is empty or holds an unknown character
+ * @throws {Error} when the hash is empty, longer than 20 characters or holds an unknown
+ *   character
  * @example
  *   def p as geo.Point init geo.geohashDecode("u22hgt0");
  */

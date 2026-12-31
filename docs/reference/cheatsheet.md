@@ -126,7 +126,7 @@ On a sphere of radius `EARTH_RADIUS`. See [Measuring](../guide/measuring.md).
 
 | Constant | Value | Meaning |
 |---|---|---|
-| `MAX_RESAMPLE_POINTS` | `1000000` | The most points `resample` returns; a longer request raises before building any. |
+| `MAX_RESAMPLE_POINTS` | `100000` | The most points `resample` returns; a longer request raises before building any. |
 
 | Signature | Returns | Does |
 |---|---|---|

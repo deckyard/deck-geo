@@ -15,7 +15,7 @@ geo.bearing($innsbruck, $vienna);    # 72.5 degrees
 ```
 
 `distance` (and `haversine`, which takes four bare coordinates in the order
-`aLat, aLon, bLat, bLon`) uses the haversine formula. The spherical model
+`aLat, aLon, bLat, bLon`, and raises on one out of range) uses the haversine formula. The spherical model
 differs from the ellipsoidal distance (as Vincenty's formulae compute it) by
 typically 0.3 percent and at most about 0.5 percent; on a track's short legs
 that is far below the error of a consumer GPS fix. Haversine is used rather than the spherical law of cosines because the
@@ -33,7 +33,10 @@ def there as geo.Point init geo.destination($innsbruck, 72.5, 385943.7);
 
 `testDestinationAndBearingAreInverses` asserts that `destination` and
 `bearing` invert each other. Longitudes that `destination` carries past 180
-degrees wrap into -180..180. `toRadians` and `toDegrees` convert angles.
+degrees wrap into -180..180. A bearing may be any finite angle. At a pole the
+point's longitude says what a bearing means: bearing `b` from the north pole
+follows the meridian `lon + 180 - b`, from the south pole `lon + b`, and
+`bearing` agrees. `toRadians` and `toDegrees` convert angles.
 
 Jennifer raises on an undefined result instead of returning NaN, and for two
 points a few centimetres apart rounding can push an `acos`, `asin` or `sqrt`
@@ -120,7 +123,8 @@ def thin as list of geo.Point init geo.simplify($points, 10.0);
 
 Ramer-Douglas-Peucker. The two ends are kept; within each span, the point
 furthest from the great-circle arc joining the span's ends is kept if it lies
-more than `tolerance` metres from it, and the span is split there. Kept points
+more than `tolerance` metres from it, and the span is split there. Of points
+equally far, the one nearest the span's middle is kept first. Kept points
 come back whole, with elevation, time and name. Paths of fewer than three
 points are returned unchanged; a negative tolerance raises.
 
@@ -136,13 +140,15 @@ as 61 points at 10 m and draws the same at map scale.
 Cost depends on shape: about O(n log n) on a smooth track, O(n squared) in the
 worst case, a path that deviates from every chord (a random walk, or GPS noise
 with no route underneath). A 50,000-point track of mostly noise takes a long
-time and keeps most of its points.
+time and keeps most of its points. `simplify` has no work limit: before thinning
+an untrusted track, refuse one longer than you can wait for.
 
 `crossTrackDistance(p, a, b)` answers a different question: how far `p` lies
 from the great circle through `a` and `b`, which is a navigator's off-course
 distance. It measures to the infinite great circle, so a point beyond the end
 of the leg still gets a distance from the course line. When `a` and `b` are
-the same point it returns the distance from `a` to `p`.
+the same place (less than a micrometre apart, however they are written) it
+returns the distance from `a` to `p`.
 
 ## Resampling
 
@@ -161,7 +167,8 @@ no time and no name. A spacing that is not positive raises.
 
 The caller's spacing, not the input, sets the output's size, so it is capped:
 when the path's length over `spacing` reaches `MAX_RESAMPLE_POINTS`
-(1,000,000), `resample` raises `kind` `"limit"` before building a point.
+(100,000), `resample` raises `kind` `"limit"` before building a point. A point
+takes about 1.5 KB, so the largest result is about 150 MB.
 
 `interpolate(a, b, fraction)` is the step on its own. It works in degrees,
 which over one leg of a track is indistinguishable from the great circle, and

@@ -49,10 +49,27 @@ export func toDegrees(radians as float) as float {
  * @param bLat {float} the second latitude in degrees
  * @param bLon {float} the second longitude in degrees
  * @return {float} the distance in metres, never negative
+ * @throws {Error} when a latitude is outside -90 to 90 or a longitude outside
+ *   -180 to 180
  * @example
  *   geo.haversine(47.2692, 11.4041, 48.2082, 16.3738);   # 385943.7...
  */
 export func haversine(aLat as float, aLon as float, bLat as float, bLon as float) as float {
+    checkCoord($aLat, $aLon);
+    checkCoord($bLat, $bLon);
+    return arcLength($aLat, $aLon, $bLat, $bLon);
+}
+
+/**
+ * {@link haversine} without its range check, for coordinates already checked.
+ *
+ * @param aLat {float} the first latitude in degrees
+ * @param aLon {float} the first longitude in degrees
+ * @param bLat {float} the second latitude in degrees
+ * @param bLon {float} the second longitude in degrees
+ * @return {float} the distance in metres, never negative
+ */
+func arcLength(aLat as float, aLon as float, bLat as float, bLon as float) {
     def phi1 as float init toRadians($aLat);
     def phi2 as float init toRadians($bLat);
     def dPhi as float init toRadians($bLat - $aLat);
@@ -77,7 +94,7 @@ export func haversine(aLat as float, aLon as float, bLat as float, bLon as float
  *   def km as float init geo.distance($innsbruck, $vienna) / 1000.0;
  */
 export func distance(a as Point, b as Point) as float {
-    return haversine($a.lat, $a.lon, $b.lat, $b.lon);
+    return arcLength($a.lat, $a.lon, $b.lat, $b.lon);
 }
 
 /**
@@ -129,10 +146,13 @@ export func finalBearing(a as Point, b as Point) as float {
  * Where you arrive setting off on a bearing and holding it for a distance.
  *
  * Along a great circle. The result carries only coordinates, with the
- * longitude wrapped into -180 to 180.
+ * longitude wrapped into -180 to 180. Every direction from a pole is south (or
+ * north), so there the point's longitude fixes what a bearing means: bearing
+ * `b` follows the meridian `lon + 180 - b` from the north pole and `lon + b`
+ * from the south pole, the limit of points near the pole on that meridian.
  *
  * @param from {Point} where to set off
- * @param degrees {float} the bearing to hold, clockwise from true north
+ * @param degrees {float} the bearing to hold, clockwise from true north, any finite angle
  * @param metres {float} how far to travel
  * @return {Point} where you end up
  * @example
@@ -140,7 +160,14 @@ export func finalBearing(a as Point, b as Point) as float {
  */
 export func destination(from as Point, degrees as float, metres as float) as Point {
     def angular as float init $metres / EARTH_RADIUS;
-    def theta as float init toRadians($degrees);
+    def heading as float init $degrees;
+    if (math.abs($heading) >= 360.0) {
+        $heading = normalizeBearing($heading);
+    }
+    if (math.abs($from.lat) == 90.0) {
+        return destinationFromPole($from, $heading, $angular);
+    }
+    def theta as float init toRadians($heading);
     def phi1 as float init toRadians($from.lat);
     def lambda1 as float init toRadians($from.lon);
     def sinPhi2 as float init math.sin($phi1) * math.cos($angular) +
@@ -150,6 +177,35 @@ export func destination(from as Point, degrees as float, metres as float) as Poi
     def x as float init math.cos($angular) - math.sin($phi1) * $sinPhi2;
     def lambda2 as float init $lambda1 + math.atan2($y, $x);
     return point(toDegrees($phi2), normalizeLongitude(toDegrees($lambda2)));
+}
+
+/**
+ * {@link destination} from a pole, where the general formula's longitude is
+ * rounding noise.
+ *
+ * @param from {Point} the pole, with the longitude the bearing is measured at
+ * @param degrees {float} the bearing, -360 to 360
+ * @param angular {float} how far to travel, in radians
+ * @return {Point} where you end up
+ */
+func destinationFromPole(from as Point, degrees as float, angular as float) {
+    def side as float init math.sin($angular);
+    def meridian as float init $from.lon + $degrees;
+    if ($from.lat > 0.0) {
+        $meridian = $from.lon + 180.0 - $degrees;
+    }
+    # past the other pole (or backwards) the way leads down the meridian opposite
+    if ($side < 0.0) {
+        $meridian = $meridian + 180.0;
+    }
+    if ($side == 0.0) {
+        $meridian = $from.lon;
+    }
+    def lat as float init 90.0 - toDegrees(math.atan2(math.abs($side), math.cos($angular)));
+    if ($from.lat < 0.0) {
+        $lat = -$lat;
+    }
+    return point($lat, normalizeLongitude($meridian));
 }
 
 /**

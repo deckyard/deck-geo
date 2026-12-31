@@ -99,12 +99,8 @@ func tileRow(lat as float, row as int, width as float) {
  *   def box as geo.Bounds init geo.tileBounds(geo.tileOf($p, 14));
  */
 export func tileBounds(t as Tile) as Bounds {
-    checkZoom($t.z);
+    checkTile($t);
     def side as int init 1 << $t.z;
-    if ($t.x < 0 or $t.x >= $side or $t.y < 0 or $t.y >= $side) {
-        fail("tile " + convert.toString($t.x) + "/" + convert.toString($t.y) + " is outside zoom " +
-            convert.toString($t.z));
-    }
     def width as float init convert.toFloat($side);
     def west as float init convert.toFloat($t.x) / $width * 360.0 - 180.0;
     def east as float init convert.toFloat($t.x + 1) / $width * 360.0 - 180.0;
@@ -136,12 +132,12 @@ func tileLatitude(row as int, width as float) {
  *
  * @param t {Tile} the tile
  * @return {string} the quadkey, one character per zoom level
- * @throws {Error} when the zoom is outside 0 to 22
+ * @throws {Error} when the tile's zoom or indices are out of range
  * @example
  *   geo.quadkey(geo.Tile{x: 8711, y: 5744, z: 14});   # "12023002220111"
  */
 export func quadkey(t as Tile) as string {
-    checkZoom($t.z);
+    checkTile($t);
     def out as string init "";
     for (def level as int init $t.z; $level > 0; $level = $level - 1) {
         def mask as int init 1 << ($level - 1);
@@ -166,6 +162,21 @@ export func quadkey(t as Tile) as string {
 func checkZoom(zoom as int) {
     if ($zoom < 0 or $zoom > MAX_ZOOM) {
         fail("zoom " + convert.toString($zoom) + " is outside 0..22");
+    }
+}
+
+/**
+ * Check that a tile lies in the grid of its zoom level.
+ *
+ * @param t {Tile} the tile to check
+ * @throws {Error} when its zoom or indices are out of range
+ */
+func checkTile(t as Tile) {
+    checkZoom($t.z);
+    def side as int init 1 << $t.z;
+    if ($t.x < 0 or $t.x >= $side or $t.y < 0 or $t.y >= $side) {
+        fail("tile " + convert.toString($t.x) + "/" + convert.toString($t.y) + " is outside zoom " +
+            convert.toString($t.z));
     }
 }
 

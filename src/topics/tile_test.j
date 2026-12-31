@@ -147,3 +147,15 @@ func testZoomConstants() {
     testing.assertEqual(MAX_ZOOM, 22);
     testing.assertEqual(MERCATOR_LIMIT, 85.0511287798);
 }
+
+func testQuadkeyRefusesATileOutsideTheGrid() {
+    for (def t in [
+        Tile{x: 5, y: 0, z: 1},
+        Tile{x: 0, y: 2, z: 1},
+        Tile{x: -1, y: 0, z: 1},
+        Tile{x: 0, y: -3, z: 1}
+    ]) {
+        testing.assertThrowsArgs("quadkey", [$t], "geo");
+    }
+    testing.assertEqual(quadkey(Tile{x: 1, y: 1, z: 1}), "3");
+}

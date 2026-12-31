@@ -166,3 +166,40 @@ func testFinalBearingOfAPointToItselfIsZero() {
     testing.assertEqual(finalBearing($here, $here), bearing($here, $here));
     testing.assertEqual(finalBearing($here, $here), 0.0);
 }
+
+func testHaversineChecksItsRanges() {
+    testing.assertThrowsArgs("haversine", [1000.0, 0.0, 0.0, 0.0], "geo");
+    testing.assertThrowsArgs("haversine", [0.0, 0.0, 0.0, 180.5], "geo");
+    testing.assertThrowsArgs("haversine", [1e308, 0.0, -1e308, 0.0], "geo");
+}
+
+func testDestinationTakesAnyBearing() {
+    def start as Point init point(47.0, 11.0);
+    def there as Point init destination($start, 90.0, 1000.0);
+    testing.assertEqual(destination($start, 450.0, 1000.0), $there);
+    testing.assertEqual(destination($start, -630.0, 1000.0), $there);
+    def far as Point init destination($start, 1e308, 1000.0);
+    closeEnough(distance($start, $far), 1000.0, 0.001);
+}
+
+func testDestinationFromAPoleFollowsTheBearing() {
+    def north as Point init point(90.0, 30.0);
+    def south as Point init point(-90.0, 30.0);
+    for (def heading in [0.0, 45.0, 90.0, 135.0, 180.0, 300.0]) {
+        def fromNorth as Point init destination($north, $heading, 1000000.0);
+        def fromSouth as Point init destination($south, $heading, 1000000.0);
+        closeEnough($fromNorth.lon, normalizeLongitude(210.0 - $heading), 1e-9);
+        closeEnough($fromSouth.lon, normalizeLongitude(30.0 + $heading), 1e-9);
+        closeEnough($fromNorth.lat, 90.0 - toDegrees(1000000.0 / EARTH_RADIUS), 1e-9);
+        closeEnough($fromSouth.lat, toDegrees(1000000.0 / EARTH_RADIUS) - 90.0, 1e-9);
+        # the meridian a point close to the pole takes
+        def near as Point init destination(point(89.9999999, 30.0), $heading, 1000000.0);
+        closeEnough(distance($near, $fromNorth), 0.0, 0.5);
+        closeEnough(math.sin(toRadians(bearing($north, $fromNorth) - $heading)), 0.0, 1e-6);
+    }
+    # over the other pole the way leads down the opposite meridian
+    def over as Point init destination($north, 180.0, EARTH_RADIUS * math.PI * 1.5);
+    closeEnough($over.lat, 0.0, 1e-9);
+    closeEnough($over.lon, -150.0, 1e-9);
+    testing.assertEqual(destination($north, 90.0, 0.0), $north);
+}

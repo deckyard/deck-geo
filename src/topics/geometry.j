@@ -106,13 +106,18 @@ func vectorPoint(x as float, y as float, z as float) {
     return point($lat, normalizeLongitude($lon));
 }
 
+/** How close, in metres, two points are one place: a leg that short has no direction. */
+def const SAME_PLACE as float init 0.000001;
+
 /**
  * Cross-track distance: how far a point lies off the great circle through two
  * others, in metres.
  *
  * A navigator's off-course distance, measured to the infinite great circle:
  * a point beyond the end of the leg gets its distance from the course line,
- * not from the waypoint. When `a` and `b` coincide, the distance from `a`.
+ * not from the waypoint. When `a` and `b` are the same place (less than
+ * {@link SAME_PLACE} apart, so also a pole or the antimeridian written two
+ * ways), the distance from `a`.
  *
  * @param p {Point} the point to measure
  * @param a {Point} the leg's start, which also fixes the course
@@ -121,7 +126,7 @@ func vectorPoint(x as float, y as float, z as float) {
  */
 export func crossTrackDistance(p as Point, a as Point, b as Point) as float {
     def legLength as float init distance($a, $b);
-    if ($legLength == 0.0) {
+    if ($legLength < SAME_PLACE) {
         return distance($a, $p);
     }
     def delta as float init distance($a, $p) / EARTH_RADIUS;
@@ -135,7 +140,8 @@ export func crossTrackDistance(p as Point, a as Point, b as Point) as float {
  *
  * Ramer-Douglas-Peucker: the two ends are kept, and within each span the
  * point furthest from the great-circle arc joining the span's ends is kept,
- * splitting the span, when it lies more than `tolerance` metres from it.
+ * splitting the span, when it lies more than `tolerance` metres from it. Of
+ * points equally far (to rounding) the one nearest the span's middle is taken.
  * Paths of fewer than three points are returned as they are.
  *
  * Offsets are measured on the sphere (see {@link segmentOffset}), so a span of
@@ -251,7 +257,19 @@ func chordSquared(metres as float) {
 }
 
 /**
+ * How much of the largest squared chord another must reach to count as equal.
+ *
+ * Two points equally far from an arc differ by the rounding of the dot
+ * products, about 1e-16 of the Earth's radius: at an offset of 10 m that is
+ * 1e-10 of the offset.
+ */
+def const TIED_SHARE as float init 0.999999999;
+
+/**
  * The point of a span furthest from the arc closing it, if any is far enough.
+ *
+ * Among points whose squared chords agree to {@link TIED_SHARE}, the one
+ * nearest the span's middle.
  *
  * @param path {UnitVectors} the whole path
  * @param first {int} the index the span starts at
@@ -263,10 +281,29 @@ func furthestFrom(path as UnitVectors, first as int, last as int, limit as float
     def arc as Arc init arcOf($path, $first, $last);
     def furthest as int init -1;
     def worst as float init $limit;
+    def tied as bool init false;
     for (def i as int init $first + 1; $i < $last; $i = $i + 1) {
         def off as float init chordToArc($arc, $path.xs[$i], $path.ys[$i], $path.zs[$i]);
         if ($off > $worst) {
+            $tied = $furthest > 0 and $off * TIED_SHARE <= $worst;
             $worst = $off;
+            $furthest = $i;
+        } elseif ($furthest > 0 and $off >= $worst * TIED_SHARE) {
+            $tied = true;
+        }
+    }
+    if (not $tied) {
+        return $furthest;
+    }
+    # Taking the first of many equals would split one point off a span at a
+    # time, which is quadratic.
+    def floor as float init math.max($limit, $worst * TIED_SHARE);
+    for (def i as int init $first + 1; $i < $last; $i = $i + 1) {
+        if (math.abs(2 * $i - $first - $last) >= math.abs(2 * $furthest - $first - $last)) {
+            continue;
+        }
+        def off as float init chordToArc($arc, $path.xs[$i], $path.ys[$i], $path.zs[$i]);
+        if ($off > $limit and $off >= $floor) {
             $furthest = $i;
         }
     }
@@ -472,9 +509,10 @@ func crossesRay(p as Point, a as Point, b as Point) {
  *
  * The output's size is set by the caller's spacing, not by the input: a 100 km
  * track at 1 mm spacing asks for 100 million points. A path whose length over
- * `spacing` reaches this is refused before any point is built.
+ * `spacing` reaches this is refused before any point is built. One point takes
+ * about 1.5 KB, so a full result is about 150 MB.
  */
-export def const MAX_RESAMPLE_POINTS as int init 1000000;
+export def const MAX_RESAMPLE_POINTS as int init 100000;
 
 /**
  * Resample a path to a fixed spacing.

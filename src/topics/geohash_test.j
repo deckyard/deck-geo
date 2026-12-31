@@ -119,3 +119,17 @@ func testHalveSelectsTheRightHalf() {
     testing.assertEqual(halve(0.0, 10.0, 1), [5.0, 10.0]);
     testing.assertEqual(halve(0.0, 10.0, 0), [0.0, 5.0]);
 }
+
+func testGeohashFoldsAsciiOnly() {
+    testing.assertEqual(geohashBounds("U22HGT0"), geohashBounds("u22hgt0"));
+    # U+212A KELVIN SIGN lower-cases to k
+    testing.assertThrowsArgs("geohashBounds", [convert.fromCodepoint(8490)], "geo");
+}
+
+func testGeohashDecodesAsLongAsItWrites() {
+    def hash as string init geohash(point(47.2692, 11.4041), 20);
+    testing.assertEqual(geohash(geohashDecode($hash[..10]), 10), $hash[..10]);
+    geohashBounds($hash);
+    testing.assertThrowsArgs("geohashBounds", [$hash + "0"], "geo");
+    testing.assertThrowsArgs("geohashDecode", [$hash + "0"], "geo");
+}

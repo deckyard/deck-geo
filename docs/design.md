@@ -69,22 +69,33 @@ Deliberately out of scope:
   form without INF and NaN, because `convert.toFloat` also takes `1_0` and
   `0x1p4`. Elevation is bounded to plus or minus 1,000,000 m, since a value
   like 1e308 made the statistics overflow.
-- **Strict GeoJSON.** Valid JSON that is not GeoJSON (a non-object root, no
-  string `type`, a non-object feature or geometry) raises; a `null` geometry
+- **Strict GeoJSON.** Valid JSON that is not GeoJSON (a non-object root,
+  feature or geometry, a `type` that is absent, not a string or not one RFC
+  7946 allows in that place) raises; a `null` geometry
   is an unlocated feature and contributes nothing.
-- **GML axis order follows `srsName`.** A `urn:` or `opengis.net/def/crs/`
-  name, or none, is latitude first; `EPSG:4326`, `CRS:84` and anything else
+- **GML reads WGS 84 and ETRS89 names only.** A geometry whose `srsName` is not
+  EPSG 4326, 4979, 4258, 4937 or CRS84 raises: metres near a projection's origin
+  pass the range check and would be misread as degrees. ETRS89 is read without a
+  transformation, since it is within a metre of WGS 84 and European data mostly
+  uses it. Other geographic systems (NAD83) raise.
+- **GML axis order follows `srsName`.** The `urn:` or `opengis.net/def/crs/`
+  name of an EPSG code, or none, is latitude first; `EPSG:4326` and `CRS:84`
   are longitude first; `coordinates` is always longitude first. The writer
   names `GML_CRS` (`urn:ogc:def:crs:EPSG::4326`, latitude first).
 - **GML dimension is inherited.** `srsDimension` belongs to the same schema
   attribute group as `srsName`, and some servers state it on the geometry only,
-  so a `posList` without one takes the nearest enclosing element's.
+  so a `posList` without one takes the nearest enclosing element's, and a
+  `pos` has to match it.
 - **KMZ entry choice.** `doc.kml` wins, then the first `.kml` at the root,
   then the first anywhere, which matches what Google Earth™ reads when a KMZ
   carries a legend or an overlay besides.
 - **Geometry on the sphere.** `simplify` measures offsets on the sphere (unit
   vectors and chords to the arc); a local plane would mis-measure long spans
-  away from the equator by kilometres. Every argument to `acos` and
+  away from the equator by kilometres. Of equal offsets it splits at the one
+  nearest the middle, since taking the first peels one point at a time off a
+  zigzag. From a pole, `destination` takes the meridian from the bearing
+  directly, as the general formula's longitude is rounding noise there.
+  Every argument to `acos` and
   `asin` is clamped to -1..1, since those raise rather than return NaN.
   `tileOf` settles the row against the tile's own edge latitude, because the
   forward formula put about one in six north edges a row too far north.
@@ -126,7 +137,7 @@ returning a value that could also be a real answer.
   spelling, so the spellings under one parent are capped at 100; without the
   cap a prefix per point made the scan quadratic.
 - `resample` refuses up front when the path length over the spacing reaches
-  `MAX_RESAMPLE_POINTS` (1,000,000), dividing rather than multiplying so the
+  `MAX_RESAMPLE_POINTS` (100,000, about 150 MB of points), dividing rather than multiplying so the
   check cannot overflow.
 - Angles past 2^53 are reduced exactly before normalising, since
   `math.floor` raises on a result that does not fit an `int`.
@@ -135,7 +146,7 @@ returning a value that could also be a real answer.
 
 ## Testing and validation
 
-- 370 tests in one overlay per topic, with fixtures built in code (no
+- About 380 tests in one overlay per topic, with fixtures built in code (no
   `testdata/`). Three tests read input at two sizes and compare the growth, so a
   return to quadratic reading fails the suite.
 - `tools/fuzz.j` (seeded, about 1,800 inputs from truncated, byte-bent and

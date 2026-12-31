@@ -48,7 +48,8 @@ def middle as geo.Point init geo.geohashDecode("u22hgt0");
 
 `geohashDecode` returns the centre of the cell, so it is off by up to half a
 cell; encoding that centre at the same length gives the hash back. Both accept
-upper case and raise on an empty string or a character outside the alphabet.
+ASCII upper case and raise on an empty string, one of more than 20 characters
+(the longest `geohash` writes) or a character outside the alphabet.
 
 ## Map tiles
 
@@ -77,7 +78,7 @@ geo.quadkey(geo.Tile{x: 8711, y: 5744, z: 14});   # "12023002220111"
 ```
 
 A parent tile's quadkey is a prefix of its children's, as with geohashes.
-`quadkey` checks the zoom only, not `x` and `y`.
+Like `tileBounds`, `quadkey` raises on an `x` or `y` outside the grid.
 
 ### The Mercator limit
 
